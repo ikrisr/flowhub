@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,12 +15,76 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+/*
+|--------------------------------------------------------------------------
+| Webhook público
+|--------------------------------------------------------------------------
+*/
+
+Route::post(
+    '/webhook/{provider}/{webhookToken}',
+    WebhookController::class
+)->name('webhooks.receive');
+
+/*
+|--------------------------------------------------------------------------
+| Rutas autenticadas
+|--------------------------------------------------------------------------
+*/
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Automatizaciones
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/automations', [AutomationController::class, 'index'])
+        ->name('automations.index');
+
+    Route::get('/automations/create', [AutomationController::class, 'create'])
+        ->name('automations.create');
+
+    Route::post('/automations', [AutomationController::class, 'store'])
+        ->name('automations.store');
+
+    Route::get(
+        '/automations/{automation}/edit',
+        [AutomationController::class, 'edit']
+    )->name('automations.edit');
+
+    Route::patch(
+        '/automations/{automation}',
+        [AutomationController::class, 'update']
+    )->name('automations.update');
+
+    Route::delete('/automations/{automation}', [AutomationController::class, 'destroy'])
+        ->name('automations.destroy');
+
+    Route::get(
+        '/automations/{automation}',
+        [AutomationController::class, 'show']
+    )->name('automations.show');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Perfil
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

@@ -7,7 +7,24 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    providers: {
+        type: Array,
+        required: true,
+    },
+    actionCatalog: {
+        type: Array,
+        required: true,
+    },
 });
+
+const providerLabels = {
+    github: 'GitHub',
+    discord: 'Discord',
+    linkedin: 'LinkedIn',
+    slack: 'Slack',
+    gmail: 'Gmail',
+    google_calendar: 'Google Calendar',
+};
 
 const form = useForm({
     name: props.automation.name ?? '',
@@ -31,8 +48,35 @@ const form = useForm({
     },
 
     conditions: props.automation.conditions ?? [],
-    actions: props.automation.actions ?? [],
+    actions: (props.automation.actions ?? []).map((action) => ({
+        provider: action.provider,
+        type: action.type,
+        config: action.config ?? {},
+    })),
 });
+
+const actionTypesFor = (provider) =>
+    props.actionCatalog.find((group) => group.provider === provider)?.actions ?? [];
+
+const fieldsFor = (provider, type) =>
+    actionTypesFor(provider).find((action) => action.type === type)?.fields ?? [];
+
+const addAction = () => {
+    form.actions.push({ provider: '', type: '', config: {} });
+};
+
+const removeAction = (index) => {
+    form.actions.splice(index, 1);
+};
+
+const onActionProviderChange = (action) => {
+    action.type = '';
+    action.config = {};
+};
+
+const onActionTypeChange = (action) => {
+    action.config = {};
+};
 
 const submit = () => {
     form.patch(`/automations/${props.automation.id}`, {
@@ -271,12 +315,8 @@ const submit = () => {
                                             Seleccioná un proveedor
                                         </option>
 
-                                        <option value="github">
-                                            GitHub
-                                        </option>
-
-                                        <option value="discord">
-                                            Discord
+                                        <option v-for="provider in providers" :key="provider" :value="provider">
+                                            {{ providerLabels[provider] ?? provider }}
                                         </option>
                                     </select>
 
@@ -317,15 +357,121 @@ const submit = () => {
 
                             <!-- Acciones -->
                             <div class="mt-8 border-t pt-6">
+
                                 <h3 class="text-lg font-semibold text-gray-900">
                                     Acciones
                                 </h3>
 
                                 <p class="mt-1 text-sm text-gray-500">
-                                    Esta automatización tiene
-                                    {{ form.actions.length }}
-                                    acción(es).
+                                    Se ejecutan en orden cuando se activa la automatización. Podés encadenar acciones de distintos proveedores.
                                 </p>
+
+                                <div
+                                    v-for="(action, index) in form.actions"
+                                    :key="index"
+                                    class="mt-4 rounded-md border border-gray-200 p-4"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm font-semibold text-gray-700">
+                                            Acción {{ index + 1 }}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            class="text-sm font-medium text-red-600 hover:text-red-700"
+                                            @click="removeAction(index)"
+                                        >
+                                            Quitar
+                                        </button>
+                                    </div>
+
+                                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">
+                                                Proveedor
+                                            </label>
+
+                                            <select
+                                                v-model="action.provider"
+                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                                @change="onActionProviderChange(action)"
+                                            >
+                                                <option value="">Seleccioná un proveedor</option>
+                                                <option
+                                                    v-for="group in actionCatalog"
+                                                    :key="group.provider"
+                                                    :value="group.provider"
+                                                >
+                                                    {{ providerLabels[group.provider] ?? group.provider }}
+                                                </option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">
+                                                Tipo de acción
+                                            </label>
+
+                                            <select
+                                                v-model="action.type"
+                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                                :disabled="!action.provider"
+                                                @change="onActionTypeChange(action)"
+                                            >
+                                                <option value="">Seleccioná un tipo</option>
+                                                <option
+                                                    v-for="type in actionTypesFor(action.provider)"
+                                                    :key="type.type"
+                                                    :value="type.type"
+                                                >
+                                                    {{ type.label }}
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        v-if="fieldsFor(action.provider, action.type).length"
+                                        class="mt-3 space-y-3"
+                                    >
+                                        <div v-for="field in fieldsFor(action.provider, action.type)" :key="field.name">
+                                            <label class="block text-sm font-medium text-gray-700">
+                                                {{ field.label }}
+                                                <span v-if="field.required" class="text-fuchsia-600">*</span>
+                                            </label>
+
+                                            <textarea
+                                                v-if="field.type === 'textarea'"
+                                                v-model="action.config[field.name]"
+                                                rows="3"
+                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                            ></textarea>
+
+                                            <input
+                                                v-else
+                                                v-model="action.config[field.name]"
+                                                :type="field.type === 'datetime' ? 'datetime-local' : 'text'"
+                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <p
+                                        v-if="form.errors[`actions.${index}.provider`] || form.errors[`actions.${index}.type`]"
+                                        class="mt-2 text-sm text-red-600"
+                                    >
+                                        Completá el proveedor y el tipo de acción.
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    class="mt-4 rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] hover:bg-purple-50"
+                                    @click="addAction"
+                                >
+                                    + Agregar acción
+                                </button>
+
                             </div>
 
                             <!-- Botones -->

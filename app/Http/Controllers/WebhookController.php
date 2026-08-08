@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ExecuteAutomationJob;
 use App\Models\Execution;
 use App\Models\Trigger;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +39,10 @@ class WebhookController extends Controller
         $trigger->update([
             'last_fired_at' => now(),
         ]);
+
+        // Publica el trabajo en la cola y responde de inmediato: la cadena de
+        // acciones la corre el worker (ExecuteAutomationJob), no esta petición.
+        ExecuteAutomationJob::dispatch($execution)->onConnection('rabbitmq');
 
         return response()->json([
             'message' => 'Webhook received.',

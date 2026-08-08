@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order', 'status', 'input', 'output', 'error', 'attempts', 'started_at', 'finished_at'])]
+#[Fillable(['execution_id', 'action_id', 'order', 'status', 'input', 'output', 'error', 'attempts', 'started_at', 'finished_at'])]
 class ExecutionStep extends Model
 {
     public const STATUS_PENDING = 'pending';

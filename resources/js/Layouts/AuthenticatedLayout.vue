@@ -5,6 +5,7 @@ import { Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const mobileMenuOpen = ref(false);
+const catalogMenuOpen = ref(false);
 </script>
 
 <template>
@@ -167,6 +168,53 @@ const mobileMenuOpen = ref(false);
                         </svg>
                         Automatizaciones
                     </Link>
+
+                    <!-- Catálogos (submenú) -->
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        :aria-expanded="catalogMenuOpen"
+                        @click="catalogMenuOpen = !catalogMenuOpen"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                        </svg>
+                        <span class="flex-1">Catálogos</span>
+                        <svg
+                            class="h-4 w-4 shrink-0 transition-transform duration-200"
+                            :class="{ 'rotate-180': catalogMenuOpen }"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <div v-show="catalogMenuOpen" class="ml-6 space-y-1 border-l border-gray-100 pl-3">
+                        <Link
+                            :href="route('catalog.triggers')"
+                            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                            @click="mobileMenuOpen = false"
+                        >
+                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            Disparadores
+                        </Link>
+
+                        <Link
+                            :href="route('catalog.actions')"
+                            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                            @click="mobileMenuOpen = false"
+                        >
+                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7Z" />
+                            </svg>
+                            Acciones
+                        </Link>
+                    </div>
 
                     <Link
                         :href="route('connections.index')"

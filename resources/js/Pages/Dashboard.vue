@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ProviderIcon from '@/Components/ProviderIcon.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -145,13 +146,12 @@ defineProps({
                             </div>
 
                             <div class="mt-5">
-                                <button
-                                    type="button"
-                                    disabled
-                                    class="cursor-not-allowed rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-400"
+                                <Link
+                                    href="/catalog/triggers"
+                                    class="rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] hover:bg-purple-50"
                                 >
                                     Ver catálogo
-                                </button>
+                                </Link>
                             </div>
                         </div>
 
@@ -169,24 +169,23 @@ defineProps({
 
                             <div class="mt-4 flex flex-wrap gap-2">
                                 <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700">
-                                    <span class="h-2 w-2 rounded-full bg-gray-900" />
+                                    <ProviderIcon provider="github" size="xs" />
                                     GitHub
                                 </span>
 
                                 <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700">
-                                    <span class="h-2 w-2 rounded-full bg-indigo-500" />
+                                    <ProviderIcon provider="discord" size="xs" />
                                     Discord
                                 </span>
                             </div>
 
                             <div class="mt-5">
-                                <button
-                                    type="button"
-                                    disabled
-                                    class="cursor-not-allowed rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-400"
+                                <Link
+                                    href="/catalog/actions"
+                                    class="rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] hover:bg-purple-50"
                                 >
                                     Ver catálogo
-                                </button>
+                                </Link>
                             </div>
                         </div>
                     </div>

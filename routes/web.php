@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\ActionCatalogController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TriggerCatalogController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -70,6 +72,18 @@ Route::middleware('auth')->group(function () {
         '/automations/{automation}',
         [AutomationController::class, 'show']
     )->name('automations.show');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Catálogos
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/catalog/actions', [ActionCatalogController::class, 'index'])
+        ->name('catalog.actions');
+
+    Route::get('/catalog/triggers', [TriggerCatalogController::class, 'index'])
+        ->name('catalog.triggers');
 
     /*
     |--------------------------------------------------------------------------

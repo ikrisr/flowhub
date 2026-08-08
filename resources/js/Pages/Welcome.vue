@@ -1,4 +1,5 @@
 <script setup>
+import ProviderIcon from '@/Components/ProviderIcon.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -11,11 +12,14 @@ defineProps({
 });
 
 const providers = [
-    { name: 'GitHub', color: 'bg-gray-900' },
-    { name: 'Discord', color: 'bg-indigo-500' },
-    { name: 'Google', color: 'bg-red-500' },
-    { name: 'Slack', color: 'bg-green-500' },
-    { name: 'Y más pronto', color: 'bg-gray-300 text-gray-600' },
+    { name: 'GitHub', provider: 'github' },
+    { name: 'Discord', provider: 'discord' },
+    { name: 'Google', provider: 'google' },
+    { name: 'Slack', provider: 'slack' },
+    { name: 'LinkedIn', provider: 'linkedin' },
+    { name: 'Gmail', provider: 'gmail' },
+    { name: 'Google Calendar', provider: 'google_calendar' },
+    { name: 'Y más pronto', provider: null },
 ];
 
 const steps = [
@@ -133,7 +137,8 @@ const features = [
                                 :key="provider.name"
                                 class="provider-pill inline-flex items-center gap-2 rounded-full border border-fuchsia-400/60 bg-white px-3 py-1.5 text-sm font-medium text-gray-700"
                             >
-                                <span class="h-2 w-2 rounded-full" :class="provider.color" />
+                                <ProviderIcon v-if="provider.provider" :provider="provider.provider" size="xs" />
+                                <span v-else class="h-2 w-2 rounded-full bg-gray-300" />
                                 {{ provider.name }}
                             </span>
                         </div>

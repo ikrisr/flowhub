@@ -22,7 +22,7 @@ use Laravel\Socialite\Facades\Socialite;
  * Zapier/Make) es un bot de aplicacion que el usuario invita a su servidor
  * y sobre el que indica el channel_id destino al configurar la accion.
  */
-class DiscordConnector implements ConnectorInterface
+class DiscordConnector implements ConnectorInterface, ActionExecutable
 {
     public function name(): string
     {
@@ -84,5 +84,45 @@ class DiscordConnector implements ConnectorInterface
     public function supportsTokenRefresh(): bool
     {
         return true;
+    }
+
+    public function actionTypes(): array
+    {
+        return [
+            [
+                'type' => 'send_message',
+                'label' => 'Enviar mensaje',
+                'description' => 'Publica un mensaje en un canal de Discord, vía el bot de la aplicación.',
+                'fields' => [
+                    ['name' => 'channel_id', 'label' => 'ID del canal', 'type' => 'text', 'required' => true],
+                    ['name' => 'message', 'label' => 'Mensaje', 'type' => 'textarea', 'required' => true],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Usa el bot token de la aplicación (services.discord.bot_token), no el
+     * access_token OAuth de $connection: ver nota de diseño en la cabecera.
+     */
+    public function execute(string $type, array $config, array $input, Connection $connection): array
+    {
+        if ($type !== 'send_message') {
+            throw new \InvalidArgumentException("DiscordConnector no soporta el tipo de acción [{$type}].");
+        }
+
+        $botToken = Config::get('services.discord.bot_token');
+
+        $response = Http::withHeaders(['Authorization' => "Bot {$botToken}"])
+            ->acceptJson()
+            ->post("https://discord.com/api/v10/channels/{$config['channel_id']}/messages", [
+                'content' => $config['message'],
+            ])
+            ->throw();
+
+        return [
+            'success' => true,
+            'output' => ['message_id' => $response->json('id')],
+        ];
     }
 }

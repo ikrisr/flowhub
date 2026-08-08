@@ -10,8 +10,6 @@ return [
     | Laravel's queue supports a variety of backends via a single, unified
     | API, giving you convenient access to each backend using identical
     | syntax for each. The default queue connection is defined below.
-    |
-    */
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
@@ -70,6 +68,70 @@ return [
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
             'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        'rabbitmq' => [
+            'driver' => 'rabbitmq',
+
+            'worker' => env('RABBITMQ_WORKER', 'default'),
+
+            'hosts' => [
+                [
+                    'host' => env('RABBITMQ_HOST', '127.0.0.1'),
+                    'port' => env('RABBITMQ_PORT', 5672),
+                    'user' => env('RABBITMQ_USER', 'guest'),
+                    'password' => env('RABBITMQ_PASSWORD', 'guest'),
+                    'vhost' => env('RABBITMQ_VHOST', '/'),
+                ],
+            ],
+
+            'options' => [
+                'ssl_options' => [
+                    'cafile' => env('RABBITMQ_SSL_CAFILE', null),
+                    'local_cert' => env('RABBITMQ_SSL_LOCALCERT', null),
+                    'local_key' => env('RABBITMQ_SSL_LOCALKEY', null),
+                    'verify_peer' => env('RABBITMQ_SSL_VERIFY_PEER', true),
+                    'passphrase' => env('RABBITMQ_SSL_PASSPHRASE', null),
+                ],
+                'queue' => [
+                    // durable queues survive a broker restart; required so
+                    // pending automation jobs are not lost if RabbitMQ is bounced.
+                    'durable' => true,
+                ],
+            ],
+
+            'queue' => env('RABBITMQ_QUEUE', 'automations'),
+            // trabajos que agotan sus reintentos se enrutan a esta exchange/cola (DLQ)
+            // en vez de perderse, para inspeccionarlos manualmente (ver ExecuteAutomationJob::failed()).
+            'exchange' => env('RABBITMQ_EXCHANGE', 'flowhub'),
+            'exchange_type' => env('RABBITMQ_EXCHANGE_TYPE', 'direct'),
+            'exchange_routing_key' => env('RABBITMQ_ROUTING_KEY', ''),
+
+            'after_commit' => false,
+        ],
+
+        'rabbitmq-dlq' => [
+            'driver' => 'rabbitmq',
+            'worker' => env('RABBITMQ_WORKER', 'default'),
+            'hosts' => [
+                [
+                    'host' => env('RABBITMQ_HOST', '127.0.0.1'),
+                    'port' => env('RABBITMQ_PORT', 5672),
+                    'user' => env('RABBITMQ_USER', 'guest'),
+                    'password' => env('RABBITMQ_PASSWORD', 'guest'),
+                    'vhost' => env('RABBITMQ_VHOST', '/'),
+                ],
+            ],
+            'options' => [
+                'queue' => [
+                    'durable' => true,
+                ],
+            ],
+            'queue' => env('RABBITMQ_DLQ_QUEUE', 'automations.failed'),
+            'exchange' => env('RABBITMQ_EXCHANGE', 'flowhub'),
+            'exchange_type' => env('RABBITMQ_EXCHANGE_TYPE', 'direct'),
+            'exchange_routing_key' => env('RABBITMQ_DLQ_QUEUE', 'automations.failed'),
             'after_commit' => false,
         ],
 

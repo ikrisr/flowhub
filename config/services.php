@@ -40,4 +40,25 @@ return [
         ],
     ],
 
+    // Conectores OAuth (patron adaptador: ver App\Services\Connectors).
+    // Client ID/Secret se obtienen al registrar la app en el portal de cada proveedor.
+    'github' => [
+        'client_id' => env('GITHUB_CLIENT_ID'),
+        'client_secret' => env('GITHUB_CLIENT_SECRET'),
+        'redirect' => env('GITHUB_REDIRECT_URI'),
+        // scopes delegados minimos necesarios para las acciones soportadas
+        // (crear issues / comentarios en repos del usuario)
+        'scopes' => ['repo'],
+        // secreto por defecto para verificar webhooks cuando el trigger no define uno propio
+        'webhook_secret' => env('GITHUB_WEBHOOK_SECRET'),
+    ],
+
+    'discord' => [
+        'client_id' => env('DISCORD_CLIENT_ID'),
+        'client_secret' => env('DISCORD_CLIENT_SECRET'),
+        'redirect' => env('DISCORD_REDIRECT_URI'),
+        'scopes' => ['identify', 'webhook.incoming', 'bot'],
+        'bot_token' => env('DISCORD_BOT_TOKEN'),
+    ],
+
 ];

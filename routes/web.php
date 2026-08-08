@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -13,9 +15,7 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})
+Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
@@ -70,6 +70,24 @@ Route::middleware('auth')->group(function () {
         '/automations/{automation}',
         [AutomationController::class, 'show']
     )->name('automations.show');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conexiones
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/connections', [ConnectionController::class, 'index'])
+        ->name('connections.index');
+
+    Route::get('/connections/{provider}/redirect', [ConnectionController::class, 'redirect'])
+        ->name('connections.redirect');
+
+    Route::get('/connections/{provider}/callback', [ConnectionController::class, 'callback'])
+        ->name('connections.callback');
+
+    Route::delete('/connections/{connection}', [ConnectionController::class, 'destroy'])
+        ->name('connections.destroy');
 
     /*
     |--------------------------------------------------------------------------

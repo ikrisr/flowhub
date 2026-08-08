@@ -1,30 +1,36 @@
 <script setup>
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import { Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
+
+const mobileMenuOpen = ref(false);
 </script>
 
 <template>
     <div>
-        <div class="min-h-screen bg-gray-100">
+        <div class="min-h-screen bg-white">
             <nav class="border-b border-gray-100 bg-white">
                 <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
                     <!-- Menú  -->
                     <button
                         type="button"
                         class="shrink-0 rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none"
+                        :aria-expanded="mobileMenuOpen"
                         aria-label="Abrir menú"
+                        @click="mobileMenuOpen = !mobileMenuOpen"
                     >
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <svg v-if="!mobileMenuOpen" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <svg v-else class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
 
                     <!-- Logo -->
-                    <Link :href="route('dashboard')" class="flex shrink-0 items-center gap-2">
-                        <ApplicationLogo class="block h-8 w-8 text-indigo-600" />
-                        <span class="font-semibold text-gray-800">FlowHub</span>
+                    <Link :href="route('dashboard')" class="flex shrink-0 items-center">
+                        <img src="/images/logoDerecha.png" alt="FlowHub Automation" class="h-10 w-auto" />
                     </Link>
 
                     <!-- Buscador -->
@@ -70,7 +76,7 @@ import { Link } from '@inertiajs/vue3';
                         <!-- Descubrir apps (solo visual) -->
                         <button
                             type="button"
-                            class="hidden rounded-md bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 sm:inline-flex"
+                            class="hidden rounded-md bg-fuchsia-50 px-3 py-2 text-sm font-medium text-fuchsia-700 hover:bg-fuchsia-100 sm:inline-flex"
                         >
                             Descubrir apps
                         </button>
@@ -112,8 +118,86 @@ import { Link } from '@inertiajs/vue3';
                 </div>
             </nav>
 
+            <!-- Fondo oscuro -->
+            <div
+                v-show="mobileMenuOpen"
+                class="fixed inset-0 z-40 bg-black/30 transition-opacity"
+                @click="mobileMenuOpen = false"
+            />
+
+            <!-- Menú lateral -->
+            <div
+                class="fixed inset-y-0 left-0 z-50 flex w-64 transform flex-col bg-white shadow-lg transition-transform duration-300 ease-in-out"
+                :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'"
+            >
+                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-4">
+                    <img src="/images/logoDerecha.png" alt="FlowHub Automation" class="h-14 w-auto" />
+
+                    <button
+                        type="button"
+                        class="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none"
+                        aria-label="Cerrar menú"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex-1 space-y-1 px-4 py-3">
+                    <Link
+                        :href="route('dashboard')"
+                        class="flex items-center gap-3 rounded-md px-3 py-2 text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        Dashboard
+                    </Link>
+
+                    <Link
+                        :href="route('automations.index')"
+                        class="flex items-center gap-3 rounded-md px-3 py-2 text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7Z" />
+                        </svg>
+                        Automatizaciones
+                    </Link>
+
+                    <Link
+                        :href="route('connections.index')"
+                        class="flex items-center gap-3 rounded-md px-3 py-2 text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5M10.172 13.828a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5" />
+                        </svg>
+                        Conexiones
+                    </Link>
+                </div>
+
+                <div class="border-t border-gray-100 px-4 py-3">
+                    <Link
+                        :href="route('logout')"
+                        method="post"
+                        as="button"
+                        class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        Cerrar sesión
+                    </Link>
+                </div>
+            </div>
+
             <!-- Page Heading -->
-            <header class="bg-white shadow" v-if="$slots.header">
+            <header class="bg-white" v-if="$slots.header">
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>

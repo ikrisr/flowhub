@@ -1,5 +1,4 @@
 <script setup>
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -15,6 +14,7 @@ const providers = [
     { name: 'GitHub', color: 'bg-gray-900' },
     { name: 'Discord', color: 'bg-indigo-500' },
     { name: 'Google', color: 'bg-red-500' },
+    { name: 'Slack', color: 'bg-green-500' },
     { name: 'Y más pronto', color: 'bg-gray-300 text-gray-600' },
 ];
 
@@ -35,7 +35,7 @@ const steps = [
 
 const features = [
     {
-        title: 'Disparadores',
+        title: 'Automatizaciones programadas',
         text: 'Webhooks de eventos o automatizaciones programadas por horario.',
     },
     {
@@ -59,16 +59,15 @@ const features = [
     <div class="min-h-screen bg-white text-gray-900">
         <header class="sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur">
             <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-                <div class="flex items-center gap-2">
-                    <ApplicationLogo class="h-8 w-8 text-indigo-600" />
-                    <span class="text-lg font-semibold">FlowHub</span>
+                <div class="flex items-center">
+                    <img src="/images/logoimg.png" alt="FlowHub" class="h-10 w-auto" />
                 </div>
 
                 <nav class="flex items-center gap-4 text-sm">
                     <template v-if="$page.props.auth.user">
                         <Link
                             :href="route('dashboard')"
-                            class="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
+                            class="rounded-md bg-gradient-to-r from-indigo-700 to-fuchsia-600 px-4 py-2 font-medium text-white shadow-sm hover:from-indigo-600 hover:to-fuchsia-500"
                         >
                             Mis automatizaciones
                         </Link>
@@ -80,7 +79,7 @@ const features = [
                         <Link
                             v-if="canRegister"
                             :href="route('register')"
-                            class="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
+                            class="rounded-md bg-gradient-to-r from-indigo-700 to-fuchsia-600 px-4 py-2 font-medium text-white shadow-sm hover:from-indigo-600 hover:to-fuchsia-500"
                         >
                             Registrarse
                         </Link>
@@ -90,35 +89,35 @@ const features = [
         </header>
 
         <!-- Hero -->
-        <section class="bg-gradient-to-b from-indigo-50 to-white">
+        <section class="bg-white">
             <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-2">
                 <div>
                     <span
-                        class="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700"
+                        class="inline-block rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-fuchsia-700"
                     >
                         Automatización de apps
                     </span>
-                    <h1 class="mt-4 text-4xl font-bold leading-tight tracking-tight text-gray-900 sm:text-5xl">
-                        Conecta tus apps.<br />
-                        Automatiza el resto.
+                    <h1 class="mt-4 text-4xl font-bold leading-tight tracking-tight text-[#0B1440] sm:text-5xl">
+                        Conecta tus apps,<br />
+                        Automatiza el resto
                     </h1>
                     <p class="mt-5 max-w-lg text-lg text-gray-600">
-                        FlowHub integra tus servicios favoritos con reglas del tipo
-                        <span class="font-medium text-gray-900">"cuando ocurra X, entonces haz Y"</span>,
-                        y las ejecuta por ti de forma asíncrona, sin que tengas que hacer nada manual.
+                        FlowHub integra tus servicios favoritos y automáticamente ejecuta las acciones que definas
+                        <span class="font-medium text-gray-900">"manda un mensaje por el canal de Discord si se crea un nuevo issue en GitHub"</span>,
+                        y las ejecuta por ti de forma asíncrona.
                     </p>
                     <div class="mt-8 flex flex-wrap gap-4" v-if="!$page.props.auth.user">
                         <Link
                             v-if="canRegister"
                             :href="route('register')"
-                            class="rounded-md bg-indigo-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-indigo-500"
+                            class="neon-btn rounded-md border border-gray-300 bg-white px-6 py-3 font-medium text-gray-900"
                         >
                             Crear cuenta gratis
                         </Link>
                         <Link
                             v-if="canLogin"
                             :href="route('login')"
-                            class="rounded-md border border-gray-300 px-6 py-3 font-medium text-gray-700 hover:bg-gray-50"
+                            class="neon-btn rounded-md border border-gray-300 bg-white px-6 py-3 font-medium text-gray-900"
                         >
                             Ya tengo cuenta
                         </Link>
@@ -128,11 +127,11 @@ const features = [
                         <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
                             Conecta con tus apps favoritas
                         </p>
-                        <div class="mt-3 flex flex-wrap gap-2">
+                        <div class="mt-3 flex flex-wrap gap-3">
                             <span
                                 v-for="provider in providers"
                                 :key="provider.name"
-                                class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm"
+                                class="provider-pill inline-flex items-center gap-2 rounded-full border border-fuchsia-400/60 bg-white px-3 py-1.5 text-sm font-medium text-gray-700"
                             >
                                 <span class="h-2 w-2 rounded-full" :class="provider.color" />
                                 {{ provider.name }}
@@ -141,66 +140,24 @@ const features = [
                     </div>
                 </div>
 
-                <!-- Flow mockup -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
-                    <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
-                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M11 2 3 11h5l-1 7 8-9h-5l1-7Z" />
-                            </svg>
-                        </span>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Disparador</p>
-                            <p class="text-sm font-medium text-gray-900">Nuevo issue en GitHub</p>
-                        </div>
-                    </div>
-
-                    <div class="ml-[1.15rem] h-6 w-px bg-gray-300" />
-
-                    <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                <path
-                                    fill-rule="evenodd"
-                                    d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-8a2.5 2.5 0 0 0-2.45 2h1.53a1 1 0 1 1 1.4 1.32c-.6.35-1.48.99-1.48 2.18h1.5c0-.55.32-.8.79-1.1A2.5 2.5 0 0 0 10 5Z"
-                                    clip-rule="evenodd"
-                                />
-                            </svg>
-                        </span>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Condición</p>
-                            <p class="text-sm font-medium text-gray-900">La etiqueta es "urgente"</p>
-                        </div>
-                    </div>
-
-                    <div class="ml-[1.15rem] h-6 w-px bg-gray-300" />
-
-                    <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
-                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                <path
-                                    fill-rule="evenodd"
-                                    d="M3 10a1 1 0 0 1 1-1h9.586L10.293 5.707a1 1 0 1 1 1.414-1.414l5 5a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414-1.414L13.586 11H4a1 1 0 0 1-1-1Z"
-                                    clip-rule="evenodd"
-                                />
-                            </svg>
-                        </span>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Acción</p>
-                            <p class="text-sm font-medium text-gray-900">Enviar mensaje a Discord</p>
-                        </div>
-                    </div>
+                <!-- Logo -->
+                <div class="flex items-center justify-center">
+                    <img src="/images/logo.png" alt="FlowHub Automation" class="h-auto w-full max-w-sm" />
                 </div>
             </div>
         </section>
 
         <!-- Cómo funciona -->
         <section class="mx-auto max-w-6xl px-6 py-20">
-            <h2 class="text-center text-2xl font-bold text-gray-900 sm:text-3xl">Cómo funciona</h2>
+            <h2 class="text-center text-2xl font-bold text-[#0B1440] sm:text-3xl">¿Cómo funciona?</h2>
             <div class="mt-12 grid gap-10 sm:grid-cols-3">
-                <div v-for="(step, index) in steps" :key="step.title" class="text-center sm:text-left">
+                <div
+                    v-for="(step, index) in steps"
+                    :key="step.title"
+                    class="rounded-xl border border-gray-200 p-6 text-center shadow-sm transition-transform duration-300 hover:scale-105 hover:shadow-md sm:text-left"
+                >
                     <span
-                        class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-indigo-700 to-fuchsia-600 text-sm font-semibold text-white"
                     >
                         {{ index + 1 }}
                     </span>
@@ -213,14 +170,15 @@ const features = [
         <!-- Features -->
         <section class="bg-gray-50 py-20">
             <div class="mx-auto max-w-6xl px-6">
-                <h2 class="text-center text-2xl font-bold text-gray-900 sm:text-3xl">
-                    Un motor de automatización con todas las de la ley
+                <h2 class="text-center text-2xl font-bold text-[#0B1440] sm:text-3xl">
+                    Automatiza sin límites
                 </h2>
                 <div class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                     <div
-                        v-for="feature in features"
+                        v-for="(feature, index) in features"
                         :key="feature.title"
-                        class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+                        class="feature-card rounded-xl border border-purple-400 bg-white p-6 shadow-sm transition-transform duration-300 hover:shadow-md"
+                        :style="{ animationDelay: `${index * 0.3}s` }"
                     >
                         <h3 class="font-semibold text-gray-900">{{ feature.title }}</h3>
                         <p class="mt-2 text-sm text-gray-600">{{ feature.text }}</p>
@@ -231,14 +189,14 @@ const features = [
 
         <!-- CTA -->
         <section class="mx-auto max-w-6xl px-6 py-20 text-center" v-if="!$page.props.auth.user">
-            <h2 class="text-2xl font-bold text-gray-900 sm:text-3xl">¿Listo para automatizar tu trabajo?</h2>
+            <h2 class="text-2xl font-bold text-[#0B1440] sm:text-3xl">¿Listo para automatizar tu trabajo?</h2>
             <p class="mx-auto mt-3 max-w-md text-gray-600">
                 Crea tu cuenta gratis y conecta tu primera aplicación en minutos.
             </p>
             <Link
                 v-if="canRegister"
                 :href="route('register')"
-                class="mt-8 inline-block rounded-md bg-indigo-600 px-6 py-3 font-medium text-white shadow-sm hover:bg-indigo-500"
+                class="mt-8 inline-block rounded-md bg-gradient-to-r from-indigo-700 to-fuchsia-600 px-6 py-3 font-medium text-white shadow-sm hover:from-indigo-600 hover:to-fuchsia-500"
             >
                 Crear cuenta gratis
             </Link>
@@ -251,3 +209,40 @@ const features = [
         </footer>
     </div>
 </template>
+
+<style scoped>
+.neon-btn {
+    transition:
+        box-shadow 0.3s ease,
+        transform 0.3s ease,
+        border-color 0.3s ease;
+}
+
+.neon-btn:hover {
+    border-color: transparent;
+    transform: translateY(-2px);
+    box-shadow:
+        0 0 10px 2px rgba(79, 70, 229, 0.75),
+        0 0 18px 4px rgba(217, 70, 239, 0.65);
+}
+
+.provider-pill {
+    box-shadow:
+        0 0 6px 1px rgba(79, 70, 229, 0.55),
+        0 0 12px 2px rgba(217, 70, 239, 0.45);
+}
+
+.feature-card {
+    animation: feature-float 3.5s ease-in-out infinite;
+}
+
+@keyframes feature-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+</style>

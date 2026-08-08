@@ -25,12 +25,12 @@ const deleteAutomation = (automation) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h2 class="text-xl font-semibold leading-tight text-[#581C87]">
                 Mis automatizaciones
             </h2>
         </template>
 
-        <div class="py-12">
+        <div class="py-4">
             <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6">
@@ -48,7 +48,7 @@ const deleteAutomation = (automation) => {
 
                             <Link
                                 href="/automations/create"
-                                class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                                class="rounded-md bg-gradient-to-r from-indigo-700 to-fuchsia-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-indigo-600 hover:to-fuchsia-500"
                             >
                                 Nueva automatización
                             </Link>
@@ -76,7 +76,7 @@ const deleteAutomation = (automation) => {
                             <div
                                 v-for="automation in automations"
                                 :key="automation.id"
-                                class="rounded-lg border border-gray-200 p-4"
+                                class="neon-hover rounded-lg border border-gray-200 p-4"
                             >
                                 <div class="flex items-center justify-between gap-4">
 
@@ -154,9 +154,8 @@ const deleteAutomation = (automation) => {
                                         </p>
                                     </div>
 
-                                    <!-- Estado + botón -->
-                                    <div class="flex shrink-0 items-center gap-3">
-
+                                    <!-- Estado -->
+                                    <div class="flex flex-1 justify-center">
                                         <span
                                             class="rounded-full px-3 py-1 text-xs font-semibold"
                                             :class="
@@ -171,12 +170,15 @@ const deleteAutomation = (automation) => {
                                                     : 'Inactiva'
                                             }}
                                         </span>
+                                    </div>
 
+                                    <!-- Botones -->
+                                    <div class="flex shrink-0 items-center gap-3">
 
                                         <!-- Ver -->
                                         <Link
                                             :href="`/automations/${automation.id}`"
-                                            class="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                            class="rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] transition-colors duration-200 hover:bg-[#581C87] hover:text-white"
                                         >
                                             Ver
                                         </Link>
@@ -184,7 +186,7 @@ const deleteAutomation = (automation) => {
                                         <!-- Editar -->
                                         <Link
                                             :href="`/automations/${automation.id}/edit`"
-                                            class="rounded-md border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+                                            class="rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] transition-colors duration-200 hover:bg-[#581C87] hover:text-white"
                                         >
                                             Editar
                                         </Link>
@@ -193,7 +195,7 @@ const deleteAutomation = (automation) => {
                                         <button
                                             type="button"
                                             @click="deleteAutomation(automation)"
-                                            class="rounded-md border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                                            class="rounded-md border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition-colors duration-200 hover:bg-red-600 hover:text-white"
                                         >
                                             Eliminar
                                         </button>
@@ -208,3 +210,17 @@ const deleteAutomation = (automation) => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.neon-hover {
+    transition:
+        box-shadow 0.3s ease,
+        border-color 0.3s ease;
+}
+
+.neon-hover:hover {
+    box-shadow:
+        0 0 10px 2px rgba(79, 70, 229, 0.75),
+        0 0 18px 4px rgba(217, 70, 239, 0.65);
+}
+</style>

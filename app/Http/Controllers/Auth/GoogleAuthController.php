@@ -44,6 +44,12 @@ class GoogleAuthController extends Controller
             }
         }
 
+        // Google ya verificó la propiedad de este correo; cubre tanto cuentas
+        // recién vinculadas como las que ya tenían google_id de antes.
+        if (! $user->hasVerifiedEmail()) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
         Auth::login($user, remember: true);
 
         return redirect()->intended(route('dashboard'));

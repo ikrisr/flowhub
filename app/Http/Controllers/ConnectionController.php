@@ -15,6 +15,10 @@ class ConnectionController extends Controller
     protected array $providerLabels = [
         'github' => 'GitHub',
         'discord' => 'Discord',
+        'linkedin' => 'LinkedIn',
+        'slack' => 'Slack',
+        'gmail' => 'Gmail',
+        'google_calendar' => 'Google Calendar',
     ];
 
     public function index(Request $request, ConnectorManager $connectors): Response

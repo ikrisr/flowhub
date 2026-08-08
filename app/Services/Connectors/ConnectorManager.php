@@ -18,6 +18,10 @@ class ConnectorManager
     protected array $connectors = [
         'github' => GitHubConnector::class,
         'discord' => DiscordConnector::class,
+        'linkedin' => LinkedInConnector::class,
+        'slack' => SlackConnector::class,
+        'gmail' => GmailConnector::class,
+        'google_calendar' => GoogleCalendarConnector::class,
     ];
 
     /**

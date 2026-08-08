@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ProviderIcon from '@/Components/ProviderIcon.vue';
 import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -8,11 +9,6 @@ defineProps({
         required: true,
     },
 });
-
-const providerColors = {
-    github: 'bg-gray-900',
-    discord: 'bg-indigo-500',
-};
 </script>
 
 <template>
@@ -20,12 +16,12 @@ const providerColors = {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-[#0B1440]">
+            <h2 class="text-2xl font-semibold leading-tight text-[#581C87]">
                 Conexiones
             </h2>
         </template>
 
-        <div class="py-12">
+        <div class="py-4">
             <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6">
@@ -53,12 +49,7 @@ const providerColors = {
                                     <tr v-for="app in apps" :key="app.provider">
                                         <td class="py-4 pr-4">
                                             <div class="flex items-center gap-3">
-                                                <span
-                                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                                                    :class="providerColors[app.provider] ?? 'bg-gray-400'"
-                                                >
-                                                    {{ app.label.charAt(0) }}
-                                                </span>
+                                                <ProviderIcon :provider="app.provider" size="md" />
                                                 <span class="font-medium text-gray-900">{{ app.label }}</span>
                                             </div>
                                         </td>

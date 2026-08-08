@@ -38,6 +38,21 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+
+        // Conector OAuth (App\Services\Connectors\SlackConnector). Distinto del
+        // bot_user_oauth_token de arriba: esto identifica/vincula la cuenta del
+        // usuario, el envio de mensajes usa el token del bot de aplicacion.
+        'client_id' => env('SLACK_CLIENT_ID'),
+        'client_secret' => env('SLACK_CLIENT_SECRET'),
+        'redirect' => env('SLACK_REDIRECT_URI'),
+        'scopes' => ['identity.basic', 'identity.email'],
+    ],
+
+    'linkedin-openid' => [
+        'client_id' => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'redirect' => env('LINKEDIN_REDIRECT_URI'),
+        'scopes' => ['openid', 'profile', 'email'],
     ],
 
     // Conectores OAuth (patron adaptador: ver App\Services\Connectors).

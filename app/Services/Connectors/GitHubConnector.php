@@ -11,22 +11,42 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
- * Adaptador OAuth para GitHub (Authorization Code Flow via Laravel Socialite).
- * Los tokens de OAuth Apps clasicas de GitHub no expiran, por lo que no hay
- * refresh_token que renovar (supportsTokenRefresh() = false).
+ * Adaptador para GitHub.
+ *
+ * Soporta:
+ * - OAuth
+ * - Disparadores mediante webhook
+ * - Verificación de firma del webhook
+ * - Acciones de GitHub
  */
-class GitHubConnector implements ConnectorInterface, WebhookVerifiable, ActionExecutable
+class GitHubConnector implements
+    ConnectorInterface,
+    WebhookVerifiable,
+    WebhookTriggerable,
+    ActionExecutable
 {
+    /**
+     * Nombre interno del proveedor.
+     */
     public function name(): string
     {
         return 'github';
     }
 
+    /**
+     * Permisos solicitados a GitHub.
+     */
     public function scopes(): array
     {
-        return Config::get('services.github.scopes', ['repo']);
+        return Config::get(
+            'services.github.scopes',
+            ['repo']
+        );
     }
 
+    /**
+     * Redirige al usuario hacia GitHub para iniciar OAuth.
+     */
     public function redirect(): RedirectResponse
     {
         return Socialite::driver('github')
@@ -34,27 +54,53 @@ class GitHubConnector implements ConnectorInterface, WebhookVerifiable, ActionEx
             ->redirect();
     }
 
+    /**
+     * Procesa el callback de OAuth.
+     */
     public function handleCallback(Request $request): array
     {
         $githubUser = Socialite::driver('github')->user();
 
         return [
-            'provider_account_id' => (string) $githubUser->getId(),
-            'provider_account_name' => $githubUser->getNickname() ?? $githubUser->getName(),
-            'access_token' => $githubUser->token,
-            'refresh_token' => $githubUser->refreshToken ?? null,
-            'token_type' => 'bearer',
-            'expires_at' => null,
-            'scopes' => $this->scopes(),
+            'provider_account_id' =>
+                (string) $githubUser->getId(),
+
+            'provider_account_name' =>
+                $githubUser->getNickname()
+                ?? $githubUser->getName(),
+
+            'access_token' =>
+                $githubUser->token,
+
+            'refresh_token' =>
+                $githubUser->refreshToken ?? null,
+
+            'token_type' =>
+                'bearer',
+
+            'expires_at' =>
+                null,
+
+            'scopes' =>
+                $this->scopes(),
+
             'meta' => [
-                'avatar' => $githubUser->getAvatar(),
-                'email' => $githubUser->getEmail(),
+                'avatar' =>
+                    $githubUser->getAvatar(),
+
+                'email' =>
+                    $githubUser->getEmail(),
             ],
         ];
     }
 
-    public function refreshToken(Connection $connection): Connection
-    {
+    /**
+     * GitHub no necesita renovación de token
+     * en esta implementación.
+     */
+    public function refreshToken(
+        Connection $connection
+    ): Connection {
         return $connection;
     }
 
@@ -64,58 +110,163 @@ class GitHubConnector implements ConnectorInterface, WebhookVerifiable, ActionEx
     }
 
     /**
-     * Verifica la firma HMAC-SHA256 que GitHub envia en el header
-     * X-Hub-Signature-256 usando el secreto configurado al crear el webhook.
+     * Eventos de GitHub disponibles como disparadores.
      */
-    public function verifyWebhookSignature(Request $request, Trigger $trigger): bool
+    public function webhookTriggerEvents(): array
     {
-        $secret = $trigger->config['webhook_secret'] ?? Config::get('services.github.webhook_secret');
+        return [
+            [
+                'type' => 'issue_opened',
+
+                'label' =>
+                    'Se abre un issue',
+
+                'description' =>
+                    'La automatización inicia cuando se abre un nuevo issue en GitHub.',
+            ],
+        ];
+    }
+
+    /**
+     * Comprueba si el webhook recibido corresponde
+     * con el evento seleccionado por el usuario.
+     */
+    public function matchesWebhookEvent(
+        Request $request,
+        Trigger $trigger
+    ): bool {
+        $configuredEvent =
+            $trigger->config['event'] ?? null;
+
+        return match ($configuredEvent) {
+            'issue_opened' =>
+                $request->header('X-GitHub-Event') === 'issues'
+                && $request->input('action') === 'opened',
+
+            default => false,
+        };
+    }
+
+    /**
+     * Verifica la firma HMAC-SHA256 enviada por GitHub.
+     */
+    public function verifyWebhookSignature(
+        Request $request,
+        Trigger $trigger
+    ): bool {
+        $secret =
+            $trigger->config['webhook_secret']
+            ?? Config::get(
+                'services.github.webhook_secret'
+            );
 
         if (! $secret) {
             return false;
         }
 
-        $signature = $request->header('X-Hub-Signature-256', '');
-        $expected = 'sha256='.hash_hmac('sha256', $request->getContent(), $secret);
+        $signature =
+            $request->header(
+                'X-Hub-Signature-256',
+                ''
+            );
 
-        return hash_equals($expected, $signature);
+        $expected =
+            'sha256=' . hash_hmac(
+                'sha256',
+                $request->getContent(),
+                $secret
+            );
+
+        return hash_equals(
+            $expected,
+            $signature
+        );
     }
 
+    /**
+     * Acciones que GitHub puede ejecutar desde FlowHub.
+     */
     public function actionTypes(): array
     {
         return [
             [
-                'type' => 'create_issue',
-                'label' => 'Crear issue',
-                'description' => 'Crea una incidencia (issue) en un repositorio de GitHub.',
+                'type' =>
+                    'create_issue',
+
+                'label' =>
+                    'Crear issue',
+
+                'description' =>
+                    'Crea una incidencia (issue) en un repositorio de GitHub.',
+
                 'fields' => [
-                    ['name' => 'repo', 'label' => 'Repositorio (owner/repo)', 'type' => 'text', 'required' => true],
-                    ['name' => 'title', 'label' => 'Título', 'type' => 'text', 'required' => true],
-                    ['name' => 'body', 'label' => 'Descripción', 'type' => 'textarea', 'required' => false],
+                    [
+                        'name' => 'repo',
+                        'label' => 'Repositorio (owner/repo)',
+                        'type' => 'text',
+                        'required' => true,
+                    ],
+
+                    [
+                        'name' => 'title',
+                        'label' => 'Título',
+                        'type' => 'text',
+                        'required' => true,
+                    ],
+
+                    [
+                        'name' => 'body',
+                        'label' => 'Descripción',
+                        'type' => 'textarea',
+                        'required' => false,
+                    ],
                 ],
             ],
         ];
     }
 
-    public function execute(string $type, array $config, array $input, Connection $connection): array
-    {
+    /**
+     * Ejecuta una acción de GitHub.
+     */
+    public function execute(
+        string $type,
+        array $config,
+        array $input,
+        Connection $connection
+    ): array {
         if ($type !== 'create_issue') {
-            throw new \InvalidArgumentException("GitHubConnector no soporta el tipo de acción [{$type}].");
+            throw new \InvalidArgumentException(
+                "GitHubConnector no soporta el tipo de acción [{$type}]."
+            );
         }
 
-        $response = Http::withToken($connection->access_token)
+        $url = sprintf(
+            'https://api.github.com/repos/%s/issues',
+            $config['repo']
+        );
+
+        $response = Http::withToken(
+            $connection->access_token
+        )
             ->acceptJson()
-            ->post("https://api.github.com/repos/{$config['repo']}/issues", [
-                'title' => $config['title'],
-                'body' => $config['body'] ?? '',
+            ->post($url, [
+                'title' =>
+                    $config['title'],
+
+                'body' =>
+                    $config['body'] ?? '',
             ])
             ->throw();
 
         return [
             'success' => true,
+
             'output' => [
-                'issue_number' => $response->json('number'),
-                'url' => $response->json('html_url'),
+                'issue_number' =>
+                    $response->json('number'),
+
+                'url' =>
+                    $response->json('html_url'),
             ],
         ];
     }

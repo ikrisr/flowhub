@@ -50,7 +50,8 @@ class AutomationController extends Controller
      */
     public function show(
         Request $request,
-        int $automation
+        int $automation,
+        ActionCatalog $actionCatalog
     ): Response {
         $automation = $request->user()
             ->automations()
@@ -64,6 +65,7 @@ class AutomationController extends Controller
 
         return Inertia::render('Automations/Show', [
             'automation' => $automation,
+            'actionCatalog' => $actionCatalog->all(),
         ]);
     }
 

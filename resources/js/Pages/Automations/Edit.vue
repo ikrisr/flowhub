@@ -83,13 +83,13 @@ const submit = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h2 class="text-3xl font-semibold leading-tight text-[#581C87]">
                 Editar automatización
             </h2>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-4xl sm:px-6 lg:px-8">
+        <div class="pb-12 pt-4">
+            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6">
 
@@ -199,7 +199,7 @@ const submit = () => {
                                 <button
                                     type="submit"
                                     :disabled="form.processing"
-                                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    class="rounded-md bg-[#581C87] px-4 py-2 text-sm font-semibold text-white hover:bg-purple-950 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {{
                                         form.processing

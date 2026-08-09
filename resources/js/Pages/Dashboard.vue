@@ -8,7 +8,21 @@ defineProps({
         type: Object,
         required: true,
     },
+
+    actionProviders: {
+        type: Array,
+        required: true,
+    },
 });
+
+const providerLabels = {
+    github: 'GitHub',
+    discord: 'Discord',
+    linkedin: 'LinkedIn',
+    slack: 'Slack',
+    gmail: 'Gmail',
+    google_calendar: 'Google Calendar',
+};
 </script>
 
 <template>
@@ -168,14 +182,13 @@ defineProps({
                             </p>
 
                             <div class="mt-4 flex flex-wrap gap-2">
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700">
-                                    <ProviderIcon provider="github" size="xs" />
-                                    GitHub
-                                </span>
-
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700">
-                                    <ProviderIcon provider="discord" size="xs" />
-                                    Discord
+                                <span
+                                    v-for="provider in actionProviders"
+                                    :key="provider"
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700"
+                                >
+                                    <ProviderIcon :provider="provider" size="xs" />
+                                    {{ providerLabels[provider] ?? provider }}
                                 </span>
                             </div>
 

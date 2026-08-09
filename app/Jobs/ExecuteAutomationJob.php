@@ -53,21 +53,30 @@ class ExecuteAutomationJob implements ShouldQueue
         ConditionEvaluator $conditionEvaluator,
         TemplateResolver $templates
     ): void {
-        // Idempotencia basica: si este mensaje se reprocesa (redelivery de
-        // RabbitMQ) y la Execution ya quedo en un estado terminal, no la
-        // volvemos a correr.
-        if (in_array($this->execution->status, [Execution::STATUS_SUCCESS, Execution::STATUS_FAILED], true)) {
+        // Idempotencia: transicion  pending -> running. Un simple
+        // "leer estado, decidir, escribir" deja una carrera abierta (dos
+        // workers pueden leer "pending" casi al mismo tiempo y los dos
+        // ejecutar la cadena completa). 
+        // Este UPDATE condicional solo afecta
+        // la fila si sigue en pending; si otro worker ya la tomo (redelivery
+        // de RabbitMQ, o dos queue:work en paralelo), afecta 0 filas y no
+        // reprocesamos — evita duplicar acciones reales (correos, mensajes).
+        $claimed = Execution::where('id', $this->execution->id)
+            ->where('status', Execution::STATUS_PENDING)
+            ->update([
+                'status' => Execution::STATUS_RUNNING,
+                'started_at' => now(),
+            ]);
+
+        if ($claimed === 0) {
             return;
         }
+
+        $this->execution->refresh();
 
         $automation = $this->execution->automation()
             ->with(['conditions', 'actions' => fn ($query) => $query->orderBy('position')])
             ->first();
-
-        $this->execution->update([
-            'status' => Execution::STATUS_RUNNING,
-            'started_at' => now(),
-        ]);
 
         if (! $conditionEvaluator->passes($automation->conditions, $this->execution->input ?? [])) {
             $this->execution->update([

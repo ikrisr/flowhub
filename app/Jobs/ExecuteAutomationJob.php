@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Models\Execution;
 use App\Models\ExecutionStep;
+use App\Services\Automations\ConditionEvaluator;
+use App\Services\Automations\TemplateResolver;
 use App\Services\Connectors\ActionExecutable;
 use App\Services\Connectors\ConnectorManager;
 use Illuminate\Bus\Queueable;
@@ -11,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -47,8 +48,11 @@ class ExecuteAutomationJob implements ShouldQueue
     {
     }
 
-    public function handle(ConnectorManager $connectors): void
-    {
+    public function handle(
+        ConnectorManager $connectors,
+        ConditionEvaluator $conditionEvaluator,
+        TemplateResolver $templates
+    ): void {
         // Idempotencia basica: si este mensaje se reprocesa (redelivery de
         // RabbitMQ) y la Execution ya quedo en un estado terminal, no la
         // volvemos a correr.
@@ -65,7 +69,7 @@ class ExecuteAutomationJob implements ShouldQueue
             'started_at' => now(),
         ]);
 
-        if (! $this->conditionsPass($automation->conditions, $this->execution->input ?? [])) {
+        if (! $conditionEvaluator->passes($automation->conditions, $this->execution->input ?? [])) {
             $this->execution->update([
                 'status' => Execution::STATUS_SUCCESS,
                 'output' => ['skipped' => true, 'reason' => 'Las condiciones no se cumplieron.'],
@@ -90,12 +94,21 @@ class ExecuteAutomationJob implements ShouldQueue
                 continue;
             }
 
+            // Sustituye los marcadores {{trigger.campo}} de la config por los
+            // datos reales del disparador antes de ejecutar y de dejar
+            // registro en la bitacora, para que ambos reflejen lo que en
+            // verdad se envio al proveedor.
+            $resolvedConfig = $templates->resolve(
+                $action->config ?? [],
+                $this->execution->input ?? []
+            );
+
             $step = ExecutionStep::create([
                 'execution_id' => $this->execution->id,
                 'action_id' => $action->id,
                 'order' => $action->position,
                 'status' => ExecutionStep::STATUS_PENDING,
-                'input' => $action->config,
+                'input' => $resolvedConfig,
                 'started_at' => now(),
                 'attempts' => 1,
             ]);
@@ -119,7 +132,7 @@ class ExecuteAutomationJob implements ShouldQueue
 
                 $result = $connector->execute(
                     $action->type,
-                    $action->config,
+                    $resolvedConfig,
                     $this->execution->input ?? [],
                     $connection
                 );
@@ -164,36 +177,6 @@ class ExecuteAutomationJob implements ShouldQueue
             'output' => $stepOutputs,
             'finished_at' => now(),
         ]);
-    }
-
-    /**
-     * Evaluador simple de condiciones AND: todas deben cumplirse contra el
-     * input del disparador (dot-notation, p.ej. "issue.title"). Placeholder
-     * minimo viable — coordinar con Persona A si su motor de condiciones
-     * necesita soportar OR o expresiones mas ricas.
-     *
-     * @param  \Illuminate\Support\Collection<int, \App\Models\Condition>  $conditions
-     */
-    protected function conditionsPass($conditions, array $input): bool
-    {
-        foreach ($conditions as $condition) {
-            $actual = Arr::get($input, $condition->field);
-
-            $passes = match ($condition->operator) {
-                'equals' => $actual == $condition->value,
-                'not_equals' => $actual != $condition->value,
-                'contains' => is_string($actual) && str_contains($actual, (string) $condition->value),
-                'greater_than' => is_numeric($actual) && $actual > $condition->value,
-                'less_than' => is_numeric($actual) && $actual < $condition->value,
-                default => true,
-            };
-
-            if (! $passes) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**

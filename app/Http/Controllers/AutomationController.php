@@ -59,7 +59,11 @@ class AutomationController extends Controller
                 'trigger',
                 'conditions',
                 'actions',
-                'executions',
+                'executions' => fn($query) => $query
+                    ->latest('id')
+                    ->with([
+                        'steps.action',
+                    ]),
             ])
             ->findOrFail($automation);
 

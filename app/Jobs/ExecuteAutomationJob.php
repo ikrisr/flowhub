@@ -17,30 +17,25 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Worker independiente (consumidor de la cola "automations"): recibe el aviso
- * de que un disparador se activo, evalua las Condition de la automatizacion y,
- * si pasan, ejecuta sus Action en orden contra las APIs de los proveedores
- * conectados, via ConnectorManager. Se corre aparte de la app web con
- * `php artisan queue:work rabbitmq`.
+ * Consumidor de la cola de automatizaciones.
  *
- * Contrato del mensaje: solo lleva el ID de la Execution ya creada por el
- * productor (p.ej. WebhookController) — el Job carga desde ahi la automation,
- * sus condiciones/acciones y el input crudo del disparador. Mantiene el
- * mensaje minimo y evita duplicar datos que ya viven en la base.
+ * Recibe una Execution creada por el productor, comprueba las condiciones
+ * y ejecuta las acciones de la automatización en orden.
+ *
+ * Si una acción falla, Laravel vuelve a intentar el Job aplicando backoff.
+ * Las acciones que ya terminaron correctamente no se ejecutan nuevamente.
  */
 class ExecuteAutomationJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
-     * Cantidad de intentos antes de que Laravel lo mande a failed_jobs
-     * (y, desde ahi, a la cola DLQ configurada en config/queue.php).
+     * Máximo de intentos antes de considerar el Job fallido.
      */
     public int $tries = 3;
 
     /**
-     * Backoff progresivo entre reintentos (segundos), para no golpear de
-     * inmediato una API que esta rechazando por rate limit o caida temporal.
+     * Espera progresiva entre reintentos.
      */
     public array $backoff = [10, 30, 90];
 
@@ -53,35 +48,62 @@ class ExecuteAutomationJob implements ShouldQueue
         ConditionEvaluator $conditionEvaluator,
         TemplateResolver $templates
     ): void {
-        // Idempotencia: transicion  pending -> running. Un simple
-        // "leer estado, decidir, escribir" deja una carrera abierta (dos
-        // workers pueden leer "pending" casi al mismo tiempo y los dos
-        // ejecutar la cadena completa). 
-        // Este UPDATE condicional solo afecta
-        // la fila si sigue en pending; si otro worker ya la tomo (redelivery
-        // de RabbitMQ, o dos queue:work en paralelo), afecta 0 filas y no
-        // reprocesamos — evita duplicar acciones reales (correos, mensajes).
-        $claimed = Execution::where('id', $this->execution->id)
-            ->where('status', Execution::STATUS_PENDING)
-            ->update([
-                'status' => Execution::STATUS_RUNNING,
-                'started_at' => now(),
-            ]);
+        /*
+         * PRIMER INTENTO
+         *
+         * La transición pending -> running se hace de forma atómica.
+         * De esta forma dos workers no pueden reclamar al mismo tiempo
+         * la misma ejecución.
+         */
+        if ($this->attempts() === 1) {
+            $claimed = Execution::where('id', $this->execution->id)
+                ->where('status', Execution::STATUS_PENDING)
+                ->update([
+                    'status' => Execution::STATUS_RUNNING,
+                    'started_at' => now(),
+                ]);
 
-        if ($claimed === 0) {
-            return;
+            if ($claimed === 0) {
+                return;
+            }
+        } else {
+            /*
+             * REINTENTOS
+             *
+             * La ejecución ya fue reclamada anteriormente y permanece
+             * en estado running mientras todavía existen reintentos.
+             */
+            $this->execution->refresh();
+
+            if ($this->execution->status !== Execution::STATUS_RUNNING) {
+                return;
+            }
         }
 
         $this->execution->refresh();
 
-        $automation = $this->execution->automation()
-            ->with(['conditions', 'actions' => fn ($query) => $query->orderBy('position')])
+        $automation = $this->execution
+            ->automation()
+            ->with([
+                'conditions',
+                'actions' => fn ($query) => $query->orderBy('position'),
+            ])
             ->first();
 
-        if (! $conditionEvaluator->passes($automation->conditions, $this->execution->input ?? [])) {
+        /*
+         * Se utiliza el mismo evaluador de condiciones del productor.
+         */
+        if (! $conditionEvaluator->passes(
+            $automation->conditions,
+            $this->execution->input ?? []
+        )) {
             $this->execution->update([
                 'status' => Execution::STATUS_SUCCESS,
-                'output' => ['skipped' => true, 'reason' => 'Las condiciones no se cumplieron.'],
+                'output' => [
+                    'skipped' => true,
+                    'reason' => 'Las condiciones no se cumplieron.',
+                ],
+                'error' => null,
                 'finished_at' => now(),
             ]);
 
@@ -89,44 +111,82 @@ class ExecuteAutomationJob implements ShouldQueue
         }
 
         $stepOutputs = [];
-        $chainFailed = false;
 
         foreach ($automation->actions as $action) {
-            if ($chainFailed) {
-                ExecutionStep::create([
-                    'execution_id' => $this->execution->id,
-                    'action_id' => $action->id,
-                    'order' => $action->position,
-                    'status' => ExecutionStep::STATUS_SKIPPED,
-                ]);
+            /*
+             * Buscamos si esta acción ya fue procesada anteriormente.
+             */
+            $step = ExecutionStep::where(
+                'execution_id',
+                $this->execution->id
+            )
+                ->where('action_id', $action->id)
+                ->first();
+
+            /*
+             * IDEMPOTENCIA POR ACCIÓN
+             *
+             * Si esta acción ya terminó correctamente durante un intento
+             * anterior, no se vuelve a ejecutar.
+             */
+            if ($step && $step->status === ExecutionStep::STATUS_SUCCESS) {
+                $stepOutputs[] = [
+                    'action' => "{$action->provider}.{$action->type}",
+                    'output' => $step->output,
+                ];
 
                 continue;
             }
 
-            // Sustituye los marcadores {{trigger.campo}} de la config por los
-            // datos reales del disparador antes de ejecutar y de dejar
-            // registro en la bitacora, para que ambos reflejen lo que en
-            // verdad se envio al proveedor.
+            /*
+             * Resuelve marcadores como:
+             *
+             * {{trigger.issue.title}}
+             *
+             * antes de enviar los datos al proveedor.
+             */
             $resolvedConfig = $templates->resolve(
                 $action->config ?? [],
                 $this->execution->input ?? []
             );
 
-            $step = ExecutionStep::create([
-                'execution_id' => $this->execution->id,
-                'action_id' => $action->id,
-                'order' => $action->position,
-                'status' => ExecutionStep::STATUS_PENDING,
-                'input' => $resolvedConfig,
-                'started_at' => now(),
-                'attempts' => 1,
-            ]);
+            /*
+             * Primer intento de esta acción.
+             */
+            if (! $step) {
+                $step = ExecutionStep::create([
+                    'execution_id' => $this->execution->id,
+                    'action_id' => $action->id,
+                    'order' => $action->position,
+                    'status' => ExecutionStep::STATUS_PENDING,
+                    'input' => $resolvedConfig,
+                    'attempts' => 1,
+                    'started_at' => now(),
+                ]);
+            } else {
+                /*
+                 * La acción ya había fallado.
+                 * Reutilizamos el mismo ExecutionStep para no llenar
+                 * la bitácora con registros duplicados.
+                 */
+                $step->update([
+                    'status' => ExecutionStep::STATUS_PENDING,
+                    'input' => $resolvedConfig,
+                    'error' => null,
+                    'attempts' => ((int) $step->attempts) + 1,
+                    'finished_at' => null,
+                ]);
+
+                $step->refresh();
+            }
 
             try {
                 $connector = $connectors->make($action->provider);
 
                 if (! $connector instanceof ActionExecutable) {
-                    throw new \RuntimeException("El conector [{$action->provider}] no soporta ejecutar acciones.");
+                    throw new \RuntimeException(
+                        "El conector [{$action->provider}] no soporta ejecutar acciones."
+                    );
                 }
 
                 $connection = $automation->user
@@ -136,7 +196,9 @@ class ExecuteAutomationJob implements ShouldQueue
                     ->first();
 
                 if (! $connection) {
-                    throw new \RuntimeException("No hay una conexión activa de [{$action->provider}] para ejecutar esta acción.");
+                    throw new \RuntimeException(
+                        "No hay una conexión activa de [{$action->provider}] para ejecutar esta acción."
+                    );
                 }
 
                 $result = $connector->execute(
@@ -149,16 +211,25 @@ class ExecuteAutomationJob implements ShouldQueue
                 $step->update([
                     'status' => ExecutionStep::STATUS_SUCCESS,
                     'output' => $result['output'] ?? null,
+                    'error' => null,
                     'finished_at' => now(),
                 ]);
 
-                $stepOutputs[] = ['action' => "{$action->provider}.{$action->type}", 'output' => $result['output'] ?? null];
+                $stepOutputs[] = [
+                    'action' => "{$action->provider}.{$action->type}",
+                    'output' => $result['output'] ?? null,
+                ];
             } catch (Throwable $e) {
-                Log::warning('ExecuteAutomationJob: fallo una accion', [
-                    'execution_id' => $this->execution->id,
-                    'action_id' => $action->id,
-                    'error' => $e->getMessage(),
-                ]);
+                Log::warning(
+                    'ExecuteAutomationJob: fallo una accion',
+                    [
+                        'execution_id' => $this->execution->id,
+                        'action_id' => $action->id,
+                        'job_attempt' => $this->attempts(),
+                        'step_attempt' => $step->attempts,
+                        'error' => $e->getMessage(),
+                    ]
+                );
 
                 $step->update([
                     'status' => ExecutionStep::STATUS_FAILED,
@@ -166,38 +237,76 @@ class ExecuteAutomationJob implements ShouldQueue
                     'finished_at' => now(),
                 ]);
 
-                $chainFailed = true;
+                /*
+                 * La excepción debe continuar hacia Laravel.
+                 *
+                 * De esta forma el sistema de colas sabe que el Job falló
+                 * y puede aplicar tries + backoff.
+                 */
+                throw $e;
             }
         }
 
-        if ($chainFailed) {
-            $this->execution->update([
-                'status' => Execution::STATUS_FAILED,
-                'output' => $stepOutputs,
-                'error' => $this->execution->steps()->where('status', ExecutionStep::STATUS_FAILED)->value('error'),
-                'finished_at' => now(),
-            ]);
-
-            return;
-        }
-
+        /*
+         * Solo llegamos aquí cuando todas las acciones fueron exitosas.
+         */
         $this->execution->update([
             'status' => Execution::STATUS_SUCCESS,
             'output' => $stepOutputs,
+            'error' => null,
             'finished_at' => now(),
         ]);
     }
 
     /**
-     * Laravel llama esto cuando se agotan los $tries. Deja la Execution en un
-     * estado terminal visible en la bitácora en vez de perder el fallo.
+     * Laravel llama este método después de agotar todos los intentos.
      */
     public function failed(Throwable $exception): void
     {
+        $this->execution->refresh();
+
+        /*
+         * Nunca convertir una ejecución exitosa en fallida.
+         */
+        if ($this->execution->status === Execution::STATUS_SUCCESS) {
+            return;
+        }
+
+        $successfulSteps = $this->execution
+            ->steps()
+            ->where('status', ExecutionStep::STATUS_SUCCESS)
+            ->with('action')
+            ->get();
+
+        $stepOutputs = $successfulSteps
+            ->map(function (ExecutionStep $step) {
+                if ($step->action) {
+                    $actionName = "{$step->action->provider}.{$step->action->type}";
+                } else {
+                    $actionName = "action.{$step->action_id}";
+                }
+
+                return [
+                    'action' => $actionName,
+                    'output' => $step->output,
+                ];
+            })
+            ->values()
+            ->all();
+
         $this->execution->update([
             'status' => Execution::STATUS_FAILED,
+            'output' => $stepOutputs,
             'error' => $exception->getMessage(),
             'finished_at' => now(),
         ]);
+
+        Log::error(
+            'ExecuteAutomationJob: reintentos agotados',
+            [
+                'execution_id' => $this->execution->id,
+                'error' => $exception->getMessage(),
+            ]
+        );
     }
 }

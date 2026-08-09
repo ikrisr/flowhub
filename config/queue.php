@@ -95,9 +95,14 @@ return [
                     'passphrase' => env('RABBITMQ_SSL_PASSPHRASE', null),
                 ],
                 'queue' => [
-                    // durable queues survive a broker restart; required so
-                    // pending automation jobs are not lost if RabbitMQ is bounced.
                     'durable' => true,
+                    // Si un trabajo agota sus reintentos, RabbitMQ lo envía
+                    // a la cola de mensajes fallidos.
+                    'reroute_failed' => true,
+                    'failed_routing_key' => env(
+                        'RABBITMQ_DLQ_QUEUE',
+                        'automations.failed'
+                    ),
                 ],
             ],
 

@@ -56,6 +56,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Webhook Base URL
+    |--------------------------------------------------------------------------
+    |
+    | Base pública para armar las URLs de webhook que se le muestran al
+    | usuario (ver AutomationController@show). En producción coincide con
+    | APP_URL. En desarrollo local, donde APP_URL apunta a un host solo
+    | resoluble localmente (ej. flowhub.com vía /etc/hosts), un proveedor
+    | externo como GitHub no puede alcanzarlo — para eso se expone la app
+    | con un túnel (ngrok/cloudflared) y esta variable apunta a esa URL
+    | pública, sin tocar los redirect_uri de OAuth que sí dependen de
+    | APP_URL y sí deben seguir apuntando al host local.
+    |
+    */
+
+    'webhook_url' => env('WEBHOOK_BASE_URL', env('APP_URL', 'http://localhost')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

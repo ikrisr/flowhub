@@ -13,6 +13,23 @@ class TriggerSaver
     ): void {
         $triggerType = $trigger['type'];
 
+        /*
+         * Conserva el secreto de firma si ya existía, para no
+         * invalidar un webhook que el usuario ya configuró del
+         * lado del proveedor (ej. GitHub) con el valor anterior.
+         */
+        $webhookSecret =
+            $automation->trigger?->config['webhook_secret']
+            ?? null;
+
+        if (
+            $triggerType === 'webhook'
+            && ! $webhookSecret
+        ) {
+            $webhookSecret =
+                Str::random(40);
+        }
+
         $config = match ($triggerType) {
 
             /*
@@ -36,6 +53,9 @@ class TriggerSaver
             'webhook' => [
                 'event' =>
                     $trigger['config']['event'] ?? null,
+
+                'webhook_secret' =>
+                    $webhookSecret,
             ],
 
             default => [],

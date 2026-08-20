@@ -70,6 +70,7 @@ class AutomationController extends Controller
         return Inertia::render('Automations/Show', [
             'automation' => $automation,
             'actionCatalog' => $actionCatalog->all(),
+            'webhookBaseUrl' => config('app.webhook_url'),
         ]);
     }
 

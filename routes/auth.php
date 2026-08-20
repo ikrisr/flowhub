@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -17,6 +18,18 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get(
+        'two-factor-challenge',
+        [TwoFactorAuthenticationController::class, 'challenge']
+    )->name('two-factor.challenge');
+
+    Route::post(
+        'two-factor-challenge',
+        [TwoFactorAuthenticationController::class, 'verifyChallenge']
+    )
+        ->middleware('throttle:6,1')
+        ->name('two-factor.verify');
 
     Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
         ->name('auth.google.redirect');
@@ -54,7 +67,28 @@ Route::middleware('auth')->group(function () {
 
     Route::post('confirm-password', [PasswordController::class, 'confirm']);
 
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('password', [PasswordController::class, 'update'])
+        ->name('password.update');
+
+    Route::post(
+        'two-factor-authentication',
+        [TwoFactorAuthenticationController::class, 'enable']
+    )->name('two-factor.enable');
+
+    Route::post(
+        'confirmed-two-factor-authentication',
+        [TwoFactorAuthenticationController::class, 'confirm']
+    )->name('two-factor.confirm');
+
+    Route::delete(
+        'two-factor-authentication',
+        [TwoFactorAuthenticationController::class, 'disable']
+    )->name('two-factor.disable');
+
+    Route::post(
+        'two-factor-recovery-codes',
+        [TwoFactorAuthenticationController::class, 'regenerateRecoveryCodes']
+    )->name('two-factor.recovery-codes');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

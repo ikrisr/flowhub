@@ -13,9 +13,58 @@ const props = defineProps({
         type: Array,
         required: true,
     },
+
+    webhookBaseUrl: {
+        type: String,
+        required: true,
+    },
 });
 
 const expandedExecutions = ref([]);
+
+const copiedField = ref(null);
+
+/*
+ * navigator.clipboard solo existe en contextos seguros
+ * (HTTPS o localhost). FlowHub corre en http://flowhub.com
+ * en desarrollo, así que hace falta un respaldo que
+ * funcione también por HTTP plano.
+ */
+const copyWithFallback = (text) => {
+    const textarea = document.createElement('textarea');
+
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+
+    document.execCommand('copy');
+
+    document.body.removeChild(textarea);
+};
+
+const copyToClipboard = async (text, field) => {
+    try {
+        if (navigator.clipboard) {
+            await navigator.clipboard.writeText(text);
+        } else {
+            copyWithFallback(text);
+        }
+    } catch {
+        copyWithFallback(text);
+    }
+
+    copiedField.value = field;
+
+    setTimeout(() => {
+        if (copiedField.value === field) {
+            copiedField.value = null;
+        }
+    }, 2000);
+};
 
 const providerLabels = {
     github: 'GitHub',
@@ -30,6 +79,14 @@ const operatorLabels = {
     equals: 'es igual a',
     not_equals: 'no es igual a',
     contains: 'contiene',
+    not_contains: 'no contiene',
+    starts_with: 'empieza con',
+    ends_with: 'termina con',
+    greater_than: 'es mayor que',
+    greater_than_or_equal: 'es mayor o igual que',
+    less_than: 'es menor que',
+    less_than_or_equal: 'es menor o igual que',
+    matches_regex: 'coincide con la expresión regular',
 };
 
 const conditionFieldLabels = {
@@ -264,16 +321,54 @@ const formatJson = (value) => {
                                 URL del webhook
                             </p>
 
-                            <code
-                                class="mt-2 block break-all rounded bg-white p-3 text-sm text-gray-700"
+                            <div
+                                class="mt-2 flex items-start gap-2"
                             >
-                                http://flowhub.com/webhook/{{
-                                    automation.trigger.provider
-                                }}/{{
-                                    automation.trigger
-                                        .webhook_token
-                                }}
-                            </code>
+                                <code
+                                    class="block flex-1 break-all rounded bg-white p-3 text-sm text-gray-700"
+                                >
+                                    {{ webhookBaseUrl }}/webhook/{{
+                                        automation.trigger.provider
+                                    }}/{{
+                                        automation.trigger
+                                            .webhook_token
+                                    }}
+                                </code>
+
+                                <button
+                                    type="button"
+                                    class="mt-1 shrink-0 rounded-md border border-gray-300 p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                                    title="Copiar URL"
+                                    @click="
+                                        copyToClipboard(
+                                            `${webhookBaseUrl}/webhook/${automation.trigger.provider}/${automation.trigger.webhook_token}`,
+                                            'url'
+                                        )
+                                    "
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke-width="1.5"
+                                        stroke="currentColor"
+                                        class="h-4 w-4"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
+                                        />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <p
+                                v-if="copiedField === 'url'"
+                                class="mt-1 text-xs font-medium text-green-600"
+                            >
+                                Copiado.
+                            </p>
 
                             <p
                                 class="mt-2 text-xs text-gray-500"
@@ -281,6 +376,83 @@ const formatJson = (value) => {
                                 Usá esta URL para
                                 configurar el webhook en el
                                 proveedor.
+                            </p>
+
+                            <p
+                                v-if="
+                                    automation.trigger.config
+                                        ?.webhook_secret
+                                "
+                                class="mt-4 text-sm font-medium text-gray-700"
+                            >
+                                Secret
+                            </p>
+
+                            <div
+                                v-if="
+                                    automation.trigger.config
+                                        ?.webhook_secret
+                                "
+                                class="mt-2 flex items-start gap-2"
+                            >
+                                <code
+                                    class="block flex-1 break-all rounded bg-white p-3 text-sm text-gray-700"
+                                >
+                                    {{
+                                        automation.trigger.config
+                                            .webhook_secret
+                                    }}
+                                </code>
+
+                                <button
+                                    type="button"
+                                    class="mt-1 shrink-0 rounded-md border border-gray-300 p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                                    title="Copiar Secret"
+                                    @click="
+                                        copyToClipboard(
+                                            automation.trigger
+                                                .config
+                                                .webhook_secret,
+                                            'secret'
+                                        )
+                                    "
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke-width="1.5"
+                                        stroke="currentColor"
+                                        class="h-4 w-4"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
+                                        />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <p
+                                v-if="copiedField === 'secret'"
+                                class="mt-1 text-xs font-medium text-green-600"
+                            >
+                                Copiado.
+                            </p>
+
+                            <p
+                                v-if="
+                                    automation.trigger.config
+                                        ?.webhook_secret
+                                "
+                                class="mt-2 text-xs text-gray-500"
+                            >
+                                Pegá este valor en el campo
+                                "Secret" del webhook en el
+                                proveedor — sin esto, la firma
+                                de los eventos no se va a poder
+                                verificar.
                             </p>
                         </div>
                     </div>
@@ -309,9 +481,18 @@ const formatJson = (value) => {
                             v-else
                             class="mt-3 space-y-2"
                         >
-                            <li
-                                v-for="condition in automation.conditions"
+                            <template
+                                v-for="(condition, index) in automation.conditions"
                                 :key="condition.id"
+                            >
+                                <li
+                                    v-if="index > 0"
+                                    class="text-center text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                >
+                                    {{ condition.logic === 'or' ? 'O' : 'Y' }}
+                                </li>
+
+                            <li
                                 class="rounded-md bg-gray-50 p-3 text-sm text-gray-700"
                             >
                                 <span
@@ -336,6 +517,7 @@ const formatJson = (value) => {
                                     {{ condition.value }}
                                 </span>
                             </li>
+                            </template>
                         </ul>
                     </div>
 

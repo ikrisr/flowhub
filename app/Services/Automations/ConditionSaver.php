@@ -21,6 +21,8 @@ class ConditionSaver
                 'operator' => $condition['operator'],
                 'value' => $condition['value'],
                 'position' => $position,
+                // Ignorado por el evaluador en la primera condición.
+                'logic' => $condition['logic'] ?? 'and',
             ]);
         }
     }

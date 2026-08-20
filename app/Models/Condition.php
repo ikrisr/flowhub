@@ -13,6 +13,7 @@ class Condition extends Model
         'operator',
         'value',
         'position',
+        'logic',
     ];
 
     public function automation(): BelongsTo

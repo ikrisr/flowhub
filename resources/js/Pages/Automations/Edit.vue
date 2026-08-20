@@ -50,6 +50,7 @@ const form = useForm({
         field: condition.field,
         operator: condition.operator,
         value: condition.value,
+        logic: condition.logic ?? 'and',
     })),
 
     actions: (props.automation.actions ?? []).length

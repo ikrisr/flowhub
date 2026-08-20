@@ -154,13 +154,18 @@ class AutomationValidator
 
             'conditions.*.operator' => [
                 'required',
-                'in:equals,not_equals,contains',
+                'in:equals,not_equals,contains,not_contains,starts_with,ends_with,greater_than,greater_than_or_equal,less_than,less_than_or_equal,matches_regex',
             ],
 
             'conditions.*.value' => [
                 'required',
                 'string',
                 'max:255',
+            ],
+
+            'conditions.*.logic' => [
+                'nullable',
+                'in:and,or',
             ],
 
             /*

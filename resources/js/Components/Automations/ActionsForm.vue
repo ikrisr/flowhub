@@ -76,7 +76,7 @@ const onActionTypeChange = (action) => {
 
         <div>
             <h3 class="text-lg font-semibold text-gray-900">
-                Entonces...
+                Acciones
             </h3>
 
             <p class="mt-1 text-sm text-gray-500">

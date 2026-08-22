@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     automation: {
@@ -21,50 +21,7 @@ const props = defineProps({
 });
 
 const expandedExecutions = ref([]);
-
 const copiedField = ref(null);
-
-/*
- * navigator.clipboard solo existe en contextos seguros
- * (HTTPS o localhost). FlowHub corre en http://flowhub.com
- * en desarrollo, así que hace falta un respaldo que
- * funcione también por HTTP plano.
- */
-const copyWithFallback = (text) => {
-    const textarea = document.createElement('textarea');
-
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-
-    document.execCommand('copy');
-
-    document.body.removeChild(textarea);
-};
-
-const copyToClipboard = async (text, field) => {
-    try {
-        if (navigator.clipboard) {
-            await navigator.clipboard.writeText(text);
-        } else {
-            copyWithFallback(text);
-        }
-    } catch {
-        copyWithFallback(text);
-    }
-
-    copiedField.value = field;
-
-    setTimeout(() => {
-        if (copiedField.value === field) {
-            copiedField.value = null;
-        }
-    }, 2000);
-};
 
 const providerLabels = {
     github: 'GitHub',
@@ -77,7 +34,7 @@ const providerLabels = {
 
 const operatorLabels = {
     equals: 'es igual a',
-    not_equals: 'no es igual a',
+    not_equals: 'es diferente de',
     contains: 'contiene',
     not_contains: 'no contiene',
     starts_with: 'empieza con',
@@ -86,7 +43,7 @@ const operatorLabels = {
     greater_than_or_equal: 'es mayor o igual que',
     less_than: 'es menor que',
     less_than_or_equal: 'es menor o igual que',
-    matches_regex: 'coincide con la expresión regular',
+    matches_regex: 'coincide con un patrón',
 };
 
 const conditionFieldLabels = {
@@ -110,6 +67,12 @@ const statusClasses = {
     success: 'bg-green-100 text-green-700',
     failed: 'bg-red-100 text-red-700',
     skipped: 'bg-gray-100 text-gray-600',
+};
+
+const frequencyLabels = {
+    hourly: 'Cada hora',
+    daily: 'Todos los días',
+    custom: 'Horario personalizado',
 };
 
 const providerLabel = (provider) =>
@@ -139,11 +102,82 @@ const actionFieldLabel = (provider, type, key) =>
     actionDefinition(provider, type)?.fields
         ?.find((field) => field.name === key)?.label ?? key;
 
+const triggerTitle = computed(() => {
+    if (props.automation.trigger?.type === 'webhook') {
+        return 'Cuando pase algo en una aplicación';
+    }
+
+    if (props.automation.trigger?.type === 'schedule') {
+        return 'En un horario programado';
+    }
+
+    if (props.automation.trigger?.type === 'mcp') {
+        return 'Desde una app externa';
+    }
+
+    return 'Sin forma de inicio configurada';
+});
+
+const triggerDescription = computed(() => {
+    if (props.automation.trigger?.type === 'webhook') {
+        return 'FlowHub espera un evento de otra aplicación para iniciar.';
+    }
+
+    if (props.automation.trigger?.type === 'schedule') {
+        return 'FlowHub se inicia automáticamente según el horario configurado.';
+    }
+
+    if (props.automation.trigger?.type === 'mcp') {
+        return 'Otra herramienta o asistente conectado puede iniciar esta automatización.';
+    }
+
+    return '';
+});
+
+const copyWithFallback = (text) => {
+    const textarea =
+        document.createElement('textarea');
+
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+
+    document.body.appendChild(textarea);
+
+    textarea.focus();
+    textarea.select();
+
+    document.execCommand('copy');
+
+    document.body.removeChild(textarea);
+};
+
+const copyToClipboard = async (text, field) => {
+    try {
+        if (navigator.clipboard) {
+            await navigator.clipboard.writeText(text);
+        } else {
+            copyWithFallback(text);
+        }
+    } catch {
+        copyWithFallback(text);
+    }
+
+    copiedField.value = field;
+
+    setTimeout(() => {
+        if (copiedField.value === field) {
+            copiedField.value = null;
+        }
+    }, 2000);
+};
+
 const toggleExecution = (id) => {
     if (expandedExecutions.value.includes(id)) {
         expandedExecutions.value =
             expandedExecutions.value.filter(
-                (executionId) => executionId !== id
+                (executionId) =>
+                    executionId !== id
             );
 
         return;
@@ -190,40 +224,58 @@ const formatJson = (value) => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2
-                class="text-3xl font-semibold leading-tight text-[#581C87]"
-            >
-                Detalle de automatización
-            </h2>
+            <div>
+                <h2
+                    class="text-xl font-semibold leading-tight text-[#581C87]"
+                >
+                    Detalle de automatización
+                </h2>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Revisá cómo funciona y qué ha pasado en sus ejecuciones.
+                </p>
+            </div>
         </template>
 
-        <div class="pb-12 pt-4">
+        <div class="py-10">
             <div
-                class="mx-auto max-w-7xl sm:px-6 lg:px-8"
+                class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8"
             >
+                <!-- ======================================= -->
+                <!-- RESUMEN -->
+                <!-- ======================================= -->
+
                 <div
-                    class="overflow-hidden bg-white p-6 shadow-sm sm:rounded-lg"
+                    class="rounded-2xl border border-purple-100 bg-purple-50 p-6"
                 >
                     <div
-                        class="mb-6 flex items-start justify-between"
+                        class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between"
                     >
                         <div>
-                            <h3
-                                class="text-lg font-semibold text-gray-900"
+                            <p
+                                class="text-xs font-semibold uppercase tracking-wide text-[#581C87]"
+                            >
+                                Automatización
+                            </p>
+
+                            <h1
+                                class="mt-1 text-2xl font-bold text-gray-900"
                             >
                                 {{ automation.name }}
-                            </h3>
+                            </h1>
 
-                            <p class="mt-1 text-gray-600">
+                            <p
+                                class="mt-2 max-w-2xl text-sm text-gray-600"
+                            >
                                 {{
                                     automation.description ||
-                                    'Sin descripción'
+                                    'Sin descripción.'
                                 }}
                             </p>
                         </div>
 
                         <span
-                            class="rounded-full px-3 py-1 text-sm font-semibold"
+                            class="w-fit rounded-full px-3 py-1 text-sm font-semibold"
                             :class="
                                 automation.is_active
                                     ? 'bg-green-100 text-green-700'
@@ -233,103 +285,357 @@ const formatJson = (value) => {
                             {{
                                 automation.is_active
                                     ? 'Activa'
-                                    : 'Inactiva'
+                                    : 'Pausada'
                             }}
                         </span>
                     </div>
 
-                    <!-- DISPARADOR -->
-                    <div class="border-t py-5">
-                        <h4
-                            class="font-semibold text-[#581C87]"
-                        >
-                            Disparador
-                        </h4>
-
-                        <p
-                            class="mt-2 text-sm text-gray-600"
-                        >
-                            Tipo:
-                            <strong>
-                                {{ automation.trigger?.type }}
-                            </strong>
-                        </p>
-
-                        <p
-                            v-if="
-                                automation.trigger?.provider
-                            "
-                            class="mt-1 text-sm text-gray-600"
-                        >
-                            Proveedor:
-                            <strong>
-                                {{
-                                    providerLabel(
-                                        automation.trigger
-                                            .provider
-                                    )
-                                }}
-                            </strong>
-                        </p>
-
+                    <div
+                        class="mt-5 grid gap-3 sm:grid-cols-3"
+                    >
                         <div
-                            v-if="
-                                automation.trigger?.type ===
-                                'schedule'
-                            "
-                            class="mt-3 rounded-md bg-gray-50 p-4"
+                            class="rounded-xl border border-purple-100 bg-white p-4"
                         >
                             <p
-                                class="text-sm text-gray-700"
+                                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
                             >
-                                Frecuencia:
-                                <strong>
-                                    {{
-                                        automation.trigger
-                                            .config?.frequency
-                                    }}
-                                </strong>
+                                Inicio
                             </p>
 
                             <p
-                                v-if="
-                                    automation.trigger
-                                        .config?.time
-                                "
-                                class="mt-1 text-sm text-gray-700"
+                                class="mt-1 text-sm font-semibold text-gray-800"
                             >
-                                Hora:
-                                <strong>
-                                    {{
-                                        automation.trigger
-                                            .config.time
-                                    }}
-                                </strong>
+                                {{ triggerTitle }}
                             </p>
                         </div>
 
                         <div
+                            class="rounded-xl border border-purple-100 bg-white p-4"
+                        >
+                            <p
+                                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                            >
+                                Filtros
+                            </p>
+
+                            <p
+                                class="mt-1 text-sm font-semibold text-gray-800"
+                            >
+                                {{
+                                    automation.conditions.length
+                                }}
+                                {{
+                                    automation.conditions.length === 1
+                                        ? 'filtro'
+                                        : 'filtros'
+                                }}
+                            </p>
+                        </div>
+
+                        <div
+                            class="rounded-xl border border-purple-100 bg-white p-4"
+                        >
+                            <p
+                                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                            >
+                                Acciones
+                            </p>
+
+                            <p
+                                class="mt-1 text-sm font-semibold text-gray-800"
+                            >
+                                {{ automation.actions.length }}
+                                {{
+                                    automation.actions.length === 1
+                                        ? 'acción'
+                                        : 'acciones'
+                                }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================= -->
+                <!-- CÓMO INICIA -->
+                <!-- ======================================= -->
+
+                <div
+                    class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+                >
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 font-semibold text-[#581C87]"
+                        >
+                            1
+                        </div>
+
+                        <div>
+                            <h3
+                                class="text-lg font-semibold text-gray-900"
+                            >
+                                Cómo inicia
+                            </h3>
+
+                            <p
+                                class="mt-1 text-sm text-gray-500"
+                            >
+                                {{ triggerDescription }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- WEBHOOK -->
+                    <div
+                        v-if="
+                            automation.trigger?.type ===
+                            'webhook'
+                        "
+                        class="mt-5"
+                    >
+                        <div
+                            class="rounded-xl border border-gray-200 bg-gray-50 p-5"
+                        >
+                            <p
+                                class="text-sm font-semibold text-gray-800"
+                            >
+                                Aplicación
+                            </p>
+
+                            <p
+                                class="mt-1 text-sm text-gray-600"
+                            >
+                                {{
+                                    providerLabel(
+                                        automation.trigger.provider
+                                    )
+                                }}
+                            </p>
+
+                            <details class="mt-5">
+                                <summary
+                                    class="cursor-pointer text-sm font-semibold text-[#581C87]"
+                                >
+                                    Ver datos para conectar la aplicación
+                                </summary>
+
+                                <div
+                                    class="mt-4 border-t border-gray-200 pt-4"
+                                >
+                                    <p
+                                        class="text-sm font-medium text-gray-700"
+                                    >
+                                        Dirección de conexión
+                                    </p>
+
+                                    <div
+                                        class="mt-2 flex items-start gap-2"
+                                    >
+                                        <code
+                                            class="block flex-1 break-all rounded-lg bg-white p-3 text-sm text-gray-700"
+                                        >
+                                            {{ webhookBaseUrl }}/webhook/{{
+                                                automation.trigger.provider
+                                            }}/{{
+                                                automation.trigger
+                                                    .webhook_token
+                                            }}
+                                        </code>
+
+                                        <button
+                                            type="button"
+                                            class="shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                                            @click="
+                                                copyToClipboard(
+                                                    `${webhookBaseUrl}/webhook/${automation.trigger.provider}/${automation.trigger.webhook_token}`,
+                                                    'url'
+                                                )
+                                            "
+                                        >
+                                            Copiar
+                                        </button>
+                                    </div>
+
+                                    <p
+                                        v-if="
+                                            copiedField ===
+                                            'url'
+                                        "
+                                        class="mt-1 text-xs font-medium text-green-600"
+                                    >
+                                        Copiado.
+                                    </p>
+
+                                    <template
+                                        v-if="
+                                            automation.trigger.config
+                                                ?.webhook_secret
+                                        "
+                                    >
+                                        <p
+                                            class="mt-5 text-sm font-medium text-gray-700"
+                                        >
+                                            Clave de seguridad
+                                        </p>
+
+                                        <div
+                                            class="mt-2 flex items-start gap-2"
+                                        >
+                                            <code
+                                                class="block flex-1 break-all rounded-lg bg-white p-3 text-sm text-gray-700"
+                                            >
+                                                {{
+                                                    automation
+                                                        .trigger
+                                                        .config
+                                                        .webhook_secret
+                                                }}
+                                            </code>
+
+                                            <button
+                                                type="button"
+                                                class="shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                                                @click="
+                                                    copyToClipboard(
+                                                        automation
+                                                            .trigger
+                                                            .config
+                                                            .webhook_secret,
+                                                        'secret'
+                                                    )
+                                                "
+                                            >
+                                                Copiar
+                                            </button>
+                                        </div>
+
+                                        <p
+                                            v-if="
+                                                copiedField ===
+                                                'secret'
+                                            "
+                                            class="mt-1 text-xs font-medium text-green-600"
+                                        >
+                                            Copiado.
+                                        </p>
+
+                                        <p
+                                            class="mt-2 text-xs text-gray-500"
+                                        >
+                                            Esta clave permite que FlowHub
+                                            compruebe que el evento realmente
+                                            viene de la aplicación configurada.
+                                        </p>
+                                    </template>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+
+                    <!-- HORARIO -->
+                    <div
+                        v-if="
+                            automation.trigger?.type ===
+                            'schedule'
+                        "
+                        class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
+                    >
+                        <p
+                            class="text-sm font-semibold text-gray-800"
+                        >
+                            {{
+                                frequencyLabels[
+                                    automation.trigger
+                                        .config?.frequency
+                                ] ??
+                                automation.trigger
+                                    .config?.frequency
+                            }}
+                        </p>
+
+                        <p
                             v-if="
-                                automation.trigger?.type ===
-                                'webhook'
+                                automation.trigger.config
+                                    ?.time
                             "
-                            class="mt-3 rounded-md bg-gray-50 p-4"
+                            class="mt-1 text-sm text-gray-600"
+                        >
+                            Hora:
+                            <strong>
+                                {{
+                                    automation.trigger
+                                        .config.time
+                                }}
+                            </strong>
+                        </p>
+
+                        <p
+                            v-if="
+                                automation.trigger.config
+                                    ?.cron_expression
+                            "
+                            class="mt-2 text-sm text-gray-600"
+                        >
+                            Programación:
+                            <code
+                                class="rounded bg-white px-2 py-1 text-xs"
+                            >
+                                {{
+                                    automation.trigger
+                                        .config
+                                        .cron_expression
+                                }}
+                            </code>
+                        </p>
+                    </div>
+
+                    <!-- MCP -->
+                    <div
+                        v-if="
+                            automation.trigger?.type === 'mcp' &&
+                            automation.trigger?.webhook_token
+                        "
+                        class="mt-5 rounded-xl border border-purple-100 bg-purple-50 p-5"
+                    >
+                        <div class="flex items-start gap-3">
+                            <div
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white font-semibold text-[#581C87]"
+                            >
+                                ✓
+                            </div>
+
+                            <div>
+                                <p
+                                    class="font-semibold text-gray-800"
+                                >
+                                    Lista para conectarse con una herramienta externa
+                                </p>
+
+                                <p
+                                    class="mt-1 text-sm text-gray-600"
+                                >
+                                    FlowHub ya generó la clave necesaria
+                                    para permitir que otra aplicación o
+                                    asistente inicie esta automatización.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
                         >
                             <p
                                 class="text-sm font-medium text-gray-700"
                             >
-                                URL del webhook
+                                Clave de conexión
                             </p>
 
                             <div
                                 class="mt-2 flex items-start gap-2"
                             >
                                 <code
-                                    class="block flex-1 break-all rounded bg-white p-3 text-sm text-gray-700"
+                                    class="block flex-1 break-all rounded-lg bg-gray-50 p-3 text-sm text-gray-700"
                                 >
-                                    {{ webhookBaseUrl }}/webhook/{{
-                                        automation.trigger.provider
-                                    }}/{{
+                                    {{
                                         automation.trigger
                                             .webhook_token
                                     }}
@@ -337,663 +643,758 @@ const formatJson = (value) => {
 
                                 <button
                                     type="button"
-                                    class="mt-1 shrink-0 rounded-md border border-gray-300 p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-                                    title="Copiar URL"
-                                    @click="
-                                        copyToClipboard(
-                                            `${webhookBaseUrl}/webhook/${automation.trigger.provider}/${automation.trigger.webhook_token}`,
-                                            'url'
-                                        )
-                                    "
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="1.5"
-                                        stroke="currentColor"
-                                        class="h-4 w-4"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
-                                        />
-                                    </svg>
-                                </button>
-                            </div>
-
-                            <p
-                                v-if="copiedField === 'url'"
-                                class="mt-1 text-xs font-medium text-green-600"
-                            >
-                                Copiado.
-                            </p>
-
-                            <p
-                                class="mt-2 text-xs text-gray-500"
-                            >
-                                Usá esta URL para
-                                configurar el webhook en el
-                                proveedor.
-                            </p>
-
-                            <p
-                                v-if="
-                                    automation.trigger.config
-                                        ?.webhook_secret
-                                "
-                                class="mt-4 text-sm font-medium text-gray-700"
-                            >
-                                Secret
-                            </p>
-
-                            <div
-                                v-if="
-                                    automation.trigger.config
-                                        ?.webhook_secret
-                                "
-                                class="mt-2 flex items-start gap-2"
-                            >
-                                <code
-                                    class="block flex-1 break-all rounded bg-white p-3 text-sm text-gray-700"
-                                >
-                                    {{
-                                        automation.trigger.config
-                                            .webhook_secret
-                                    }}
-                                </code>
-
-                                <button
-                                    type="button"
-                                    class="mt-1 shrink-0 rounded-md border border-gray-300 p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-                                    title="Copiar Secret"
+                                    class="shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50"
                                     @click="
                                         copyToClipboard(
                                             automation.trigger
-                                                .config
-                                                .webhook_secret,
-                                            'secret'
+                                                .webhook_token,
+                                            'mcp-token'
                                         )
                                     "
                                 >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="1.5"
-                                        stroke="currentColor"
-                                        class="h-4 w-4"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
-                                        />
-                                    </svg>
+                                    Copiar
                                 </button>
                             </div>
 
                             <p
-                                v-if="copiedField === 'secret'"
+                                v-if="
+                                    copiedField ===
+                                    'mcp-token'
+                                "
                                 class="mt-1 text-xs font-medium text-green-600"
                             >
                                 Copiado.
                             </p>
 
                             <p
-                                v-if="
-                                    automation.trigger.config
-                                        ?.webhook_secret
-                                "
-                                class="mt-2 text-xs text-gray-500"
+                                class="mt-3 text-xs text-amber-700"
                             >
-                                Pegá este valor en el campo
-                                "Secret" del webhook en el
-                                proveedor — sin esto, la firma
-                                de los eventos no se va a poder
-                                verificar.
+                                Guardá esta clave de forma segura.
+                                Quien la tenga puede iniciar esta
+                                automatización.
+                            </p>
+                        </div>
+
+                        <details
+                            class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
+                        >
+                            <summary
+                                class="cursor-pointer text-sm font-semibold text-[#581C87]"
+                            >
+                                Ver información técnica para conectar MCP
+                            </summary>
+
+                            <div
+                                class="mt-4 border-t border-gray-100 pt-4"
+                            >
+                                <p
+                                    class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                >
+                                    Herramienta
+                                </p>
+
+                                <code
+                                    class="mt-1 block rounded-lg bg-gray-50 p-3 text-sm text-gray-700"
+                                >
+                                    trigger_automation
+                                </code>
+
+                                <p
+                                    class="mt-4 text-sm text-gray-600"
+                                >
+                                    El cliente compatible con MCP debe
+                                    ejecutar esta herramienta usando la
+                                    clave mostrada arriba y puede enviar
+                                    información adicional que FlowHub
+                                    utilizará en filtros y acciones.
+                                </p>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- ======================================= -->
+                <!-- FILTROS -->
+                <!-- ======================================= -->
+
+                <div
+                    class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+                >
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 font-semibold text-[#581C87]"
+                        >
+                            2
+                        </div>
+
+                        <div>
+                            <h3
+                                class="text-lg font-semibold text-gray-900"
+                            >
+                                Filtros
+                            </h3>
+
+                            <p
+                                class="mt-1 text-sm text-gray-500"
+                            >
+                                Definen cuándo FlowHub debe continuar
+                                con las acciones.
                             </p>
                         </div>
                     </div>
 
-                    <!-- CONDICIONES -->
-                    <div class="border-t py-5">
-                        <h4
-                            class="font-semibold text-[#581C87]"
-                        >
-                            Condiciones
-                        </h4>
-
-                        <p
-                            v-if="
-                                automation.conditions
-                                    .length === 0
-                            "
-                            class="mt-2 text-sm text-gray-600"
-                        >
-                            Sin condiciones — la
-                            automatización continúa
-                            siempre.
-                        </p>
-
-                        <ul
-                            v-else
-                            class="mt-3 space-y-2"
-                        >
-                            <template
-                                v-for="(condition, index) in automation.conditions"
-                                :key="condition.id"
+                    <div
+                        v-if="
+                            automation.conditions.length ===
+                            0
+                        "
+                        class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
+                    >
+                        <div class="flex items-start gap-3">
+                            <div
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-sm font-semibold text-green-700"
                             >
-                                <li
-                                    v-if="index > 0"
-                                    class="text-center text-xs font-semibold uppercase tracking-wide text-gray-400"
-                                >
-                                    {{ condition.logic === 'or' ? 'O' : 'Y' }}
-                                </li>
-
-                            <li
-                                class="rounded-md bg-gray-50 p-3 text-sm text-gray-700"
-                            >
-                                <span
-                                    class="font-medium text-gray-900"
-                                >
-                                    {{
-                                        conditionFieldLabel(
-                                            condition.field
-                                        )
-                                    }}
-                                </span>
-
-                                {{
-                                    operatorLabel(
-                                        condition.operator
-                                    )
-                                }}
-
-                                <span
-                                    class="rounded bg-white px-1.5 py-0.5 font-medium text-[#581C87]"
-                                >
-                                    {{ condition.value }}
-                                </span>
-                            </li>
-                            </template>
-                        </ul>
-                    </div>
-
-                    <!-- ACCIONES -->
-                    <div class="border-t py-5">
-                        <h4
-                            class="font-semibold text-[#581C87]"
-                        >
-                            Acciones
-                        </h4>
-
-                        <p
-                            v-if="
-                                automation.actions.length ===
-                                0
-                            "
-                            class="mt-2 text-sm text-gray-600"
-                        >
-                            Sin acciones configuradas.
-                        </p>
-
-                        <ol
-                            v-else
-                            class="mt-3 space-y-3"
-                        >
-                            <li
-                                v-for="(
-                                    action, index
-                                ) in automation.actions"
-                                :key="action.id"
-                                class="rounded-md bg-gray-50 p-4"
-                            >
-                                <p
-                                    class="text-sm font-semibold text-gray-900"
-                                >
-                                    {{ index + 1 }}.
-                                    {{
-                                        providerLabel(
-                                            action.provider
-                                        )
-                                    }}
-                                    ·
-                                    {{
-                                        actionLabel(
-                                            action.provider,
-                                            action.type
-                                        )
-                                    }}
-                                </p>
-
-                                <dl
-                                    class="mt-2 space-y-1 border-t border-gray-200 pt-2 text-sm"
-                                >
-                                    <div
-                                        v-for="(
-                                            value, key
-                                        ) in action.config"
-                                        :key="key"
-                                        class="flex gap-1.5"
-                                    >
-                                        <dt
-                                            class="shrink-0 text-gray-500"
-                                        >
-                                            {{
-                                                actionFieldLabel(
-                                                    action.provider,
-                                                    action.type,
-                                                    key
-                                                )
-                                            }}:
-                                        </dt>
-
-                                        <dd
-                                            class="text-gray-700"
-                                        >
-                                            {{ value }}
-                                        </dd>
-                                    </div>
-                                </dl>
-                            </li>
-                        </ol>
-                    </div>
-
-                    <!-- HISTORIAL -->
-                    <div class="border-t py-5">
-                        <div
-                            class="flex items-center justify-between"
-                        >
-                            <div>
-                                <h4
-                                    class="font-semibold text-[#581C87]"
-                                >
-                                    Historial de ejecuciones
-                                </h4>
-
-                                <p
-                                    class="mt-1 text-sm text-gray-500"
-                                >
-                                    Resultado de cada vez que
-                                    FlowHub intentó ejecutar esta
-                                    automatización.
-                                </p>
+                                ✓
                             </div>
 
-                            <span
-                                class="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-[#581C87]"
-                            >
-                                {{
-                                    automation.executions?.length ?? 0
-                                }}
-                                {{
-                                    automation.executions?.length === 1
-                                        ? 'ejecución'
-                                        : 'ejecuciones'
-                                }}
-                            </span>
-                        </div>
-
-                        <p
-                            v-if="
-                                !automation.executions?.length
-                            "
-                            class="mt-4 rounded-md bg-gray-50 p-4 text-sm text-gray-600"
-                        >
-                            Esta automatización todavía no
-                            tiene ejecuciones registradas.
-                        </p>
-
-                        <div
-                            v-else
-                            class="mt-4 space-y-3"
-                        >
-                            <div
-                                v-for="execution in automation.executions"
-                                :key="execution.id"
-                                class="overflow-hidden rounded-lg border border-gray-200"
-                            >
-                                <button
-                                    type="button"
-                                    class="flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-gray-50"
-                                    @click="
-                                        toggleExecution(
-                                            execution.id
-                                        )
-                                    "
+                            <div>
+                                <p
+                                    class="font-medium text-gray-800"
                                 >
-                                    <div>
-                                        <div
-                                            class="flex flex-wrap items-center gap-2"
-                                        >
-                                            <span
-                                                class="font-semibold text-gray-900"
-                                            >
-                                                Ejecución #{{
-                                                    execution.id
-                                                }}
-                                            </span>
+                                    Sin filtros
+                                </p>
 
-                                            <span
-                                                class="rounded-full px-2.5 py-1 text-xs font-semibold"
-                                                :class="
-                                                    statusClass(
-                                                        execution.status
-                                                    )
-                                                "
-                                            >
-                                                {{
-                                                    statusLabel(
-                                                        execution.status
-                                                    )
-                                                }}
-                                            </span>
-                                        </div>
-
-                                        <p
-                                            class="mt-1 text-xs text-gray-500"
-                                        >
-                                            Creada:
-                                            {{
-                                                formatDate(
-                                                    execution.created_at
-                                                )
-                                            }}
-                                        </p>
-                                    </div>
-
-                                    <span
-                                        class="text-sm font-medium text-[#581C87]"
-                                    >
-                                        {{
-                                            isExpanded(
-                                                execution.id
-                                            )
-                                                ? 'Ocultar'
-                                                : 'Ver detalle'
-                                        }}
-                                    </span>
-                                </button>
-
-                                <div
-                                    v-if="
-                                        isExpanded(
-                                            execution.id
-                                        )
-                                    "
-                                    class="border-t bg-gray-50 p-4"
+                                <p
+                                    class="mt-1 text-sm text-gray-600"
                                 >
-                                    <div
-                                        class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-                                    >
-                                        <div>
-                                            <p
-                                                class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-                                            >
-                                                Inicio
-                                            </p>
-
-                                            <p
-                                                class="mt-1 text-sm text-gray-700"
-                                            >
-                                                {{
-                                                    formatDate(
-                                                        execution.started_at
-                                                    )
-                                                }}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p
-                                                class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-                                            >
-                                                Finalización
-                                            </p>
-
-                                            <p
-                                                class="mt-1 text-sm text-gray-700"
-                                            >
-                                                {{
-                                                    formatDate(
-                                                        execution.finished_at
-                                                    )
-                                                }}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p
-                                                class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-                                            >
-                                                Pasos
-                                            </p>
-
-                                            <p
-                                                class="mt-1 text-sm text-gray-700"
-                                            >
-                                                {{
-                                                    execution
-                                                        .steps
-                                                        ?.length ??
-                                                    0
-                                                }}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        v-if="
-                                            execution.error
-                                        "
-                                        class="mt-4 rounded-md border border-red-200 bg-red-50 p-3"
-                                    >
-                                        <p
-                                            class="text-xs font-semibold uppercase tracking-wide text-red-600"
-                                        >
-                                            Error
-                                        </p>
-
-                                        <p
-                                            class="mt-1 text-sm text-red-700"
-                                        >
-                                            {{
-                                                execution.error
-                                            }}
-                                        </p>
-                                    </div>
-
-                                    <div class="mt-4">
-                                        <p
-                                            class="text-sm font-semibold text-gray-800"
-                                        >
-                                            Entrada recibida
-                                        </p>
-
-                                        <pre
-                                            class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-white p-3 text-xs text-gray-600"
-                                        >{{ formatJson(execution.input) }}</pre>
-                                    </div>
-
-                                    <div
-                                        v-if="
-                                            execution.steps
-                                                ?.length
-                                        "
-                                        class="mt-5"
-                                    >
-                                        <p
-                                            class="text-sm font-semibold text-gray-800"
-                                        >
-                                            Pasos de la ejecución
-                                        </p>
-
-                                        <div
-                                            class="mt-3 space-y-3"
-                                        >
-                                            <div
-                                                v-for="(
-                                                    step,
-                                                    index
-                                                ) in execution.steps"
-                                                :key="step.id"
-                                                class="rounded-md border bg-white p-4"
-                                            >
-                                                <div
-                                                    class="flex flex-wrap items-start justify-between gap-2"
-                                                >
-                                                    <div>
-                                                        <p
-                                                            class="text-sm font-semibold text-gray-900"
-                                                        >
-                                                            {{
-                                                                index +
-                                                                1
-                                                            }}.
-                                                            {{
-                                                                step.action
-                                                                    ? providerLabel(
-                                                                          step
-                                                                              .action
-                                                                              .provider
-                                                                      )
-                                                                    : 'Acción'
-                                                            }}
-
-                                                            <template
-                                                                v-if="
-                                                                    step.action
-                                                                "
-                                                            >
-                                                                ·
-                                                                {{
-                                                                    actionLabel(
-                                                                        step
-                                                                            .action
-                                                                            .provider,
-                                                                        step
-                                                                            .action
-                                                                            .type
-                                                                    )
-                                                                }}
-                                                            </template>
-                                                        </p>
-
-                                                        <p
-                                                            class="mt-1 text-xs text-gray-500"
-                                                        >
-                                                            Intentos:
-                                                            {{
-                                                                step.attempts ??
-                                                                0
-                                                            }}
-                                                        </p>
-                                                    </div>
-
-                                                    <span
-                                                        class="rounded-full px-2.5 py-1 text-xs font-semibold"
-                                                        :class="
-                                                            statusClass(
-                                                                step.status
-                                                            )
-                                                        "
-                                                    >
-                                                        {{
-                                                            statusLabel(
-                                                                step.status
-                                                            )
-                                                        }}
-                                                    </span>
-                                                </div>
-
-                                                <div
-                                                    v-if="
-                                                        step.error
-                                                    "
-                                                    class="mt-3 rounded bg-red-50 p-2 text-sm text-red-700"
-                                                >
-                                                    {{
-                                                        step.error
-                                                    }}
-                                                </div>
-
-                                                <details
-                                                    class="mt-3"
-                                                >
-                                                    <summary
-                                                        class="cursor-pointer text-xs font-semibold text-[#581C87]"
-                                                    >
-                                                        Ver datos
-                                                        técnicos
-                                                    </summary>
-
-                                                    <div
-                                                        class="mt-3 grid gap-3 lg:grid-cols-2"
-                                                    >
-                                                        <div>
-                                                            <p
-                                                                class="text-xs font-semibold text-gray-500"
-                                                            >
-                                                                Entrada
-                                                            </p>
-
-                                                            <pre
-                                                                class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs text-gray-600"
-                                                            >{{ formatJson(step.input) }}</pre>
-                                                        </div>
-
-                                                        <div>
-                                                            <p
-                                                                class="text-xs font-semibold text-gray-500"
-                                                            >
-                                                                Salida
-                                                            </p>
-
-                                                            <pre
-                                                                class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs text-gray-600"
-                                                            >{{ formatJson(step.output) }}</pre>
-                                                        </div>
-                                                    </div>
-                                                </details>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="mt-4">
-                                        <p
-                                            class="text-sm font-semibold text-gray-800"
-                                        >
-                                            Salida final
-                                        </p>
-
-                                        <pre
-                                            class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-white p-3 text-xs text-gray-600"
-                                        >{{ formatJson(execution.output) }}</pre>
-                                    </div>
-                                </div>
+                                    Cuando esta automatización se active,
+                                    continuará directamente con las acciones.
+                                </p>
                             </div>
                         </div>
                     </div>
 
                     <div
-                        class="mt-6 flex justify-end gap-3"
+                        v-else
+                        class="mt-5 space-y-3"
                     >
-                        <Link
-                            href="/automations"
-                            class="rounded-md border border-purple-400 px-4 py-2 text-sm font-semibold text-[#581C87] transition-colors duration-200 hover:bg-[#581C87] hover:text-white"
+                        <template
+                            v-for="(
+                                condition, index
+                            ) in automation.conditions"
+                            :key="condition.id"
                         >
-                            Volver
-                        </Link>
+                            <div
+                                v-if="index > 0"
+                                class="flex items-center gap-3"
+                            >
+                                <div
+                                    class="h-px flex-1 bg-gray-200"
+                                ></div>
 
-                        <Link
-                            :href="`/automations/${automation.id}/edit`"
-                            class="rounded-md border border-purple-400 bg-[#581C87] px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white hover:text-[#581C87]"
-                        >
-                            Editar
-                        </Link>
+                                <span
+                                    class="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-[#581C87]"
+                                >
+                                    {{
+                                        automation.conditions[
+                                            index - 1
+                                        ].logic === 'or'
+                                            ? 'O también'
+                                            : 'Y además'
+                                    }}
+                                </span>
+
+                                <div
+                                    class="h-px flex-1 bg-gray-200"
+                                ></div>
+                            </div>
+
+                            <div
+                                class="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                            >
+                                <p
+                                    class="text-sm text-gray-700"
+                                >
+                                    <span
+                                        class="font-semibold text-gray-900"
+                                    >
+                                        {{
+                                            conditionFieldLabel(
+                                                condition.field
+                                            )
+                                        }}
+                                    </span>
+
+                                    {{ ' ' }}
+
+                                    {{
+                                        operatorLabel(
+                                            condition.operator
+                                        )
+                                    }}
+
+                                    {{ ' ' }}
+
+                                    <span
+                                        class="rounded bg-white px-2 py-1 font-semibold text-[#581C87]"
+                                    >
+                                        {{
+                                            condition.value
+                                        }}
+                                    </span>
+                                </p>
+                            </div>
+                        </template>
                     </div>
+                </div>
+
+                <!-- ======================================= -->
+                <!-- ACCIONES -->
+                <!-- ======================================= -->
+
+                <div
+                    class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+                >
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 font-semibold text-[#581C87]"
+                        >
+                            3
+                        </div>
+
+                        <div>
+                            <h3
+                                class="text-lg font-semibold text-gray-900"
+                            >
+                                Qué hará FlowHub
+                            </h3>
+
+                            <p
+                                class="mt-1 text-sm text-gray-500"
+                            >
+                                Las acciones se realizan en este orden.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p
+                        v-if="
+                            automation.actions.length === 0
+                        "
+                        class="mt-5 rounded-xl bg-gray-50 p-4 text-sm text-gray-600"
+                    >
+                        No hay acciones configuradas.
+                    </p>
+
+                    <div
+                        v-else
+                        class="mt-5 space-y-4"
+                    >
+                        <div
+                            v-for="(
+                                action, index
+                            ) in automation.actions"
+                            :key="action.id"
+                            class="rounded-xl border border-gray-200 bg-gray-50 p-5"
+                        >
+                            <div
+                                class="flex items-center gap-3"
+                            >
+                                <div
+                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#581C87]"
+                                >
+                                    {{ index + 1 }}
+                                </div>
+
+                                <div>
+                                    <p
+                                        class="font-semibold text-gray-900"
+                                    >
+                                        {{
+                                            providerLabel(
+                                                action.provider
+                                            )
+                                        }}
+                                    </p>
+
+                                    <p
+                                        class="text-sm text-gray-600"
+                                    >
+                                        {{
+                                            actionLabel(
+                                                action.provider,
+                                                action.type
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <dl
+                                v-if="
+                                    Object.keys(
+                                        action.config ?? {}
+                                    ).length
+                                "
+                                class="mt-4 space-y-2 border-t border-gray-200 pt-4"
+                            >
+                                <div
+                                    v-for="(
+                                        value, key
+                                    ) in action.config"
+                                    :key="key"
+                                    class="grid gap-1 text-sm sm:grid-cols-[180px_1fr]"
+                                >
+                                    <dt
+                                        class="font-medium text-gray-500"
+                                    >
+                                        {{
+                                            actionFieldLabel(
+                                                action.provider,
+                                                action.type,
+                                                key
+                                            )
+                                        }}
+                                    </dt>
+
+                                    <dd
+                                        class="break-words text-gray-700"
+                                    >
+                                        {{ value }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================= -->
+                <!-- ACTIVIDAD -->
+                <!-- ======================================= -->
+
+                <div
+                    class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+                >
+                    <div
+                        class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+                    >
+                        <div>
+                            <h3
+                                class="text-lg font-semibold text-gray-900"
+                            >
+                                Actividad reciente
+                            </h3>
+
+                            <p
+                                class="mt-1 text-sm text-gray-500"
+                            >
+                                Acá podés revisar cada intento de ejecución
+                                y su resultado.
+                            </p>
+                        </div>
+
+                        <span
+                            class="w-fit rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-[#581C87]"
+                        >
+                            {{
+                                automation.executions?.length ??
+                                0
+                            }}
+                            {{
+                                automation.executions
+                                    ?.length === 1
+                                    ? 'ejecución'
+                                    : 'ejecuciones'
+                            }}
+                        </span>
+                    </div>
+
+                    <div
+                        v-if="
+                            !automation.executions?.length
+                        "
+                        class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
+                    >
+                        <p
+                            class="font-medium text-gray-800"
+                        >
+                            Todavía no hay actividad
+                        </p>
+
+                        <p
+                            class="mt-1 text-sm text-gray-600"
+                        >
+                            Cuando FlowHub intente ejecutar esta
+                            automatización, los resultados aparecerán acá.
+                        </p>
+                    </div>
+
+                    <div
+                        v-else
+                        class="mt-5 space-y-3"
+                    >
+                        <div
+                            v-for="execution in automation.executions"
+                            :key="execution.id"
+                            class="overflow-hidden rounded-xl border border-gray-200"
+                        >
+                            <button
+                                type="button"
+                                class="flex w-full items-center justify-between gap-4 p-4 text-left transition hover:bg-gray-50"
+                                @click="
+                                    toggleExecution(
+                                        execution.id
+                                    )
+                                "
+                            >
+                                <div>
+                                    <div
+                                        class="flex flex-wrap items-center gap-2"
+                                    >
+                                        <span
+                                            class="font-semibold text-gray-900"
+                                        >
+                                            Ejecución #{{
+                                                execution.id
+                                            }}
+                                        </span>
+
+                                        <span
+                                            class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                                            :class="
+                                                statusClass(
+                                                    execution.status
+                                                )
+                                            "
+                                        >
+                                            {{
+                                                statusLabel(
+                                                    execution.status
+                                                )
+                                            }}
+                                        </span>
+                                    </div>
+
+                                    <p
+                                        class="mt-1 text-xs text-gray-500"
+                                    >
+                                        {{
+                                            formatDate(
+                                                execution.created_at
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+
+                                <span
+                                    class="text-sm font-semibold text-[#581C87]"
+                                >
+                                    {{
+                                        isExpanded(
+                                            execution.id
+                                        )
+                                            ? 'Ocultar'
+                                            : 'Ver detalle'
+                                    }}
+                                </span>
+                            </button>
+
+                            <div
+                                v-if="
+                                    isExpanded(
+                                        execution.id
+                                    )
+                                "
+                                class="border-t border-gray-200 bg-gray-50 p-5"
+                            >
+                                <div
+                                    class="grid gap-3 sm:grid-cols-3"
+                                >
+                                    <div
+                                        class="rounded-lg bg-white p-3"
+                                    >
+                                        <p
+                                            class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                        >
+                                            Inicio
+                                        </p>
+
+                                        <p
+                                            class="mt-1 text-sm text-gray-700"
+                                        >
+                                            {{
+                                                formatDate(
+                                                    execution.started_at
+                                                )
+                                            }}
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        class="rounded-lg bg-white p-3"
+                                    >
+                                        <p
+                                            class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                        >
+                                            Finalización
+                                        </p>
+
+                                        <p
+                                            class="mt-1 text-sm text-gray-700"
+                                        >
+                                            {{
+                                                formatDate(
+                                                    execution.finished_at
+                                                )
+                                            }}
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        class="rounded-lg bg-white p-3"
+                                    >
+                                        <p
+                                            class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                        >
+                                            Acciones intentadas
+                                        </p>
+
+                                        <p
+                                            class="mt-1 text-sm text-gray-700"
+                                        >
+                                            {{
+                                                execution.steps
+                                                    ?.length ??
+                                                0
+                                            }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div
+                                    v-if="
+                                        execution.error
+                                    "
+                                    class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4"
+                                >
+                                    <p
+                                        class="font-semibold text-red-700"
+                                    >
+                                        No se pudo completar
+                                    </p>
+
+                                    <p
+                                        class="mt-1 text-sm text-red-700"
+                                    >
+                                        {{
+                                            execution.error
+                                        }}
+                                    </p>
+                                </div>
+
+                                <!-- PASOS -->
+                                <div
+                                    v-if="
+                                        execution.steps?.length
+                                    "
+                                    class="mt-5"
+                                >
+                                    <h4
+                                        class="text-sm font-semibold text-gray-800"
+                                    >
+                                        Resultado de las acciones
+                                    </h4>
+
+                                    <div
+                                        class="mt-3 space-y-3"
+                                    >
+                                        <div
+                                            v-for="(
+                                                step,
+                                                index
+                                            ) in execution.steps"
+                                            :key="step.id"
+                                            class="rounded-lg border border-gray-200 bg-white p-4"
+                                        >
+                                            <div
+                                                class="flex flex-wrap items-start justify-between gap-3"
+                                            >
+                                                <div>
+                                                    <p
+                                                        class="text-sm font-semibold text-gray-900"
+                                                    >
+                                                        {{
+                                                            index +
+                                                            1
+                                                        }}.
+                                                        {{
+                                                            step.action
+                                                                ? providerLabel(
+                                                                      step
+                                                                          .action
+                                                                          .provider
+                                                                  )
+                                                                : 'Acción'
+                                                        }}
+
+                                                        <template
+                                                            v-if="
+                                                                step.action
+                                                            "
+                                                        >
+                                                            ·
+                                                            {{
+                                                                actionLabel(
+                                                                    step
+                                                                        .action
+                                                                        .provider,
+                                                                    step
+                                                                        .action
+                                                                        .type
+                                                                )
+                                                            }}
+                                                        </template>
+                                                    </p>
+
+                                                    <p
+                                                        class="mt-1 text-xs text-gray-500"
+                                                    >
+                                                        Intentos:
+                                                        {{
+                                                            step.attempts ??
+                                                            0
+                                                        }}
+                                                    </p>
+                                                </div>
+
+                                                <span
+                                                    class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                                                    :class="
+                                                        statusClass(
+                                                            step.status
+                                                        )
+                                                    "
+                                                >
+                                                    {{
+                                                        statusLabel(
+                                                            step.status
+                                                        )
+                                                    }}
+                                                </span>
+                                            </div>
+
+                                            <div
+                                                v-if="
+                                                    step.error
+                                                "
+                                                class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+                                            >
+                                                {{
+                                                    step.error
+                                                }}
+                                            </div>
+
+                                            <details
+                                                class="mt-4"
+                                            >
+                                                <summary
+                                                    class="cursor-pointer text-xs font-semibold text-[#581C87]"
+                                                >
+                                                    Ver información técnica
+                                                </summary>
+
+                                                <div
+                                                    class="mt-3 grid gap-3 lg:grid-cols-2"
+                                                >
+                                                    <div>
+                                                        <p
+                                                            class="text-xs font-semibold text-gray-500"
+                                                        >
+                                                            Datos recibidos
+                                                        </p>
+
+                                                        <pre
+                                                            class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs text-gray-600"
+                                                        >{{ formatJson(step.input) }}</pre>
+                                                    </div>
+
+                                                    <div>
+                                                        <p
+                                                            class="text-xs font-semibold text-gray-500"
+                                                        >
+                                                            Resultado
+                                                        </p>
+
+                                                        <pre
+                                                            class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs text-gray-600"
+                                                        >{{ formatJson(step.output) }}</pre>
+                                                    </div>
+                                                </div>
+                                            </details>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- DATOS TÉCNICOS GENERALES -->
+                                <details
+                                    class="mt-5 rounded-lg border border-gray-200 bg-white p-4"
+                                >
+                                    <summary
+                                        class="cursor-pointer text-sm font-semibold text-[#581C87]"
+                                    >
+                                        Ver información técnica de esta ejecución
+                                    </summary>
+
+                                    <div
+                                        class="mt-4 grid gap-4 lg:grid-cols-2"
+                                    >
+                                        <div>
+                                            <p
+                                                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                            >
+                                                Datos recibidos
+                                            </p>
+
+                                            <pre
+                                                class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs text-gray-600"
+                                            >{{ formatJson(execution.input) }}</pre>
+                                        </div>
+
+                                        <div>
+                                            <p
+                                                class="text-xs font-semibold uppercase tracking-wide text-gray-400"
+                                            >
+                                                Resultado final
+                                            </p>
+
+                                            <pre
+                                                class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs text-gray-600"
+                                            >{{ formatJson(execution.output) }}</pre>
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTONES -->
+                <div
+                    class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"
+                >
+                    <Link
+                        href="/automations"
+                        class="rounded-lg border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                    >
+                        Volver
+                    </Link>
+
+                    <Link
+                        :href="`/automations/${automation.id}/edit`"
+                        class="rounded-lg bg-[#581C87] px-6 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-purple-800"
+                    >
+                        Editar automatización
+                    </Link>
                 </div>
             </div>
         </div>

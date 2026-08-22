@@ -27,19 +27,12 @@ const providerLabels = {
     linkedin: 'LinkedIn',
 };
 
-/*
- * Proveedores capaces de iniciar automatizaciones
- * mediante eventos.
- */
 const eventProviders = computed(() =>
     props.triggerCatalog.map(
         (group) => group.provider
     )
 );
 
-/*
- * Catálogo correspondiente al proveedor seleccionado.
- */
 const selectedProviderCatalog = computed(() =>
     props.triggerCatalog.find(
         (group) =>
@@ -47,16 +40,10 @@ const selectedProviderCatalog = computed(() =>
     )
 );
 
-/*
- * Eventos disponibles para el proveedor seleccionado.
- */
 const availableEvents = computed(() =>
     selectedProviderCatalog.value?.events ?? []
 );
 
-/*
- * Evento seleccionado actualmente.
- */
 const selectedEvent = computed(() =>
     availableEvents.value.find(
         (event) =>
@@ -64,9 +51,10 @@ const selectedEvent = computed(() =>
     )
 );
 
-/*
- * Cuando cambia el tipo de disparador.
- */
+const selectTriggerType = (type) => {
+    props.trigger.type = type;
+};
+
 watch(
     () => props.trigger.type,
     (type) => {
@@ -75,11 +63,6 @@ watch(
         }
 
         if (type === 'webhook') {
-            /*
-             * Si el proveedor actual no puede iniciar
-             * automatizaciones, seleccionamos el primero
-             * disponible en el catálogo.
-             */
             if (
                 !eventProviders.value.includes(
                     props.trigger.provider
@@ -110,6 +93,10 @@ watch(
                 props.trigger.config.event =
                     events[0]?.type ?? '';
             }
+
+            props.trigger.config.frequency = '';
+            props.trigger.config.time = '';
+            props.trigger.config.cron_expression = '';
         }
 
         if (type === 'schedule') {
@@ -126,14 +113,18 @@ watch(
                     '08:00';
             }
         }
+
+        if (type === 'mcp') {
+            props.trigger.provider = '';
+            props.trigger.config.event = '';
+            props.trigger.config.frequency = '';
+            props.trigger.config.time = '';
+            props.trigger.config.cron_expression = '';
+        }
     },
     { immediate: true }
 );
 
-/*
- * Cuando cambia el proveedor del evento,
- * seleccionamos automáticamente un evento válido.
- */
 watch(
     () => props.trigger.provider,
     () => {
@@ -158,9 +149,6 @@ watch(
     }
 );
 
-/*
- * Mantiene limpia la configuración del horario.
- */
 watch(
     () => props.trigger.config?.frequency,
     (frequency) => {
@@ -189,144 +177,269 @@ watch(
 
 <template>
     <div>
-        <h3 class="text-lg font-semibold text-gray-900">
-            ¿Cuándo debe iniciar?
-        </h3>
-
-        <p class="mb-4 mt-1 text-sm text-gray-500">
-            Elegí qué situación iniciará automáticamente
-            esta automatización.
-        </p>
-
-        <!-- TIPO -->
+        <!-- ENCABEZADO -->
         <div>
-            <label
-                for="trigger_type"
-                class="block text-sm font-medium text-gray-700"
-            >
-                Tipo de inicio
-            </label>
+            <h3 class="text-lg font-semibold text-gray-900">
+                ¿Cuándo debe iniciar?
+            </h3>
 
-            <select
-                id="trigger_type"
-                v-model="trigger.type"
-                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-            >
-                <option value="webhook">
-                    Cuando ocurra un evento en un servicio
-                </option>
-
-                <option value="schedule">
-                    En un horario programado
-                </option>
-            </select>
-
-            <p
-                v-if="errors['trigger.type']"
-                class="mt-1 text-sm text-red-600"
-            >
-                {{ errors['trigger.type'] }}
+            <p class="mt-1 text-sm text-gray-500">
+                Elegí cómo querés que se active esta automatización.
             </p>
         </div>
 
-        <!-- EVENTO -->
-        <div
-            v-if="trigger.type === 'webhook'"
-            class="mt-5 space-y-4 rounded-lg bg-gray-50 p-4"
-        >
-            <!-- SERVICIO -->
-            <div>
-                <label
-                    for="webhook_provider"
-                    class="block text-sm font-medium text-gray-700"
+        <!-- FORMAS DE INICIO -->
+        <div class="mt-5 grid gap-3 md:grid-cols-3">
+            <!-- APP -->
+            <button
+                type="button"
+                class="rounded-xl border p-4 text-left transition"
+                :class="
+                    trigger.type === 'webhook'
+                        ? 'border-purple-500 bg-purple-50 ring-1 ring-purple-500'
+                        : 'border-gray-200 bg-white hover:border-purple-300 hover:bg-purple-50'
+                "
+                @click="selectTriggerType('webhook')"
+            >
+                <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 font-bold text-[#581C87]"
                 >
-                    Servicio
-                </label>
+                    1
+                </div>
 
-                <select
-                    id="webhook_provider"
-                    v-model="trigger.provider"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                >
-                    <option value="">
-                        Seleccioná un servicio
-                    </option>
+                <p class="mt-3 font-semibold text-gray-900">
+                    Cuando pase algo en una app
+                </p>
 
-                    <option
-                        v-for="group in triggerCatalog"
-                        :key="group.provider"
-                        :value="group.provider"
-                    >
-                        {{
-                            providerLabels[group.provider]
-                                ?? group.provider
-                        }}
-                    </option>
-                </select>
+                <p class="mt-1 text-sm text-gray-500">
+                    Por ejemplo, cuando se cree un issue o llegue un evento.
+                </p>
 
                 <p
-                    v-if="errors['trigger.provider']"
-                    class="mt-1 text-sm text-red-600"
+                    v-if="trigger.type === 'webhook'"
+                    class="mt-3 text-xs font-semibold text-[#581C87]"
                 >
-                    {{ errors['trigger.provider'] }}
+                    Seleccionado
+                </p>
+            </button>
+
+            <!-- HORARIO -->
+            <button
+                type="button"
+                class="rounded-xl border p-4 text-left transition"
+                :class="
+                    trigger.type === 'schedule'
+                        ? 'border-purple-500 bg-purple-50 ring-1 ring-purple-500'
+                        : 'border-gray-200 bg-white hover:border-purple-300 hover:bg-purple-50'
+                "
+                @click="selectTriggerType('schedule')"
+            >
+                <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 font-bold text-[#581C87]"
+                >
+                    2
+                </div>
+
+                <p class="mt-3 font-semibold text-gray-900">
+                    En un horario
+                </p>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Ejecutala cada hora, todos los días o con un horario personalizado.
+                </p>
+
+                <p
+                    v-if="trigger.type === 'schedule'"
+                    class="mt-3 text-xs font-semibold text-[#581C87]"
+                >
+                    Seleccionado
+                </p>
+            </button>
+
+            <!-- MCP -->
+            <button
+                type="button"
+                class="rounded-xl border p-4 text-left transition"
+                :class="
+                    trigger.type === 'mcp'
+                        ? 'border-purple-500 bg-purple-50 ring-1 ring-purple-500'
+                        : 'border-gray-200 bg-white hover:border-purple-300 hover:bg-purple-50'
+                "
+                @click="selectTriggerType('mcp')"
+            >
+                <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 font-bold text-[#581C87]"
+                >
+                    3
+                </div>
+
+                <div class="mt-3 flex items-center gap-2">
+                    <p class="font-semibold text-gray-900">
+                        Desde una app externa
+                    </p>
+
+                    <span
+                        class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500"
+                    >
+                        MCP
+                    </span>
+                </div>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Permití que otra herramienta o asistente active FlowHub.
+                </p>
+
+                <p
+                    v-if="trigger.type === 'mcp'"
+                    class="mt-3 text-xs font-semibold text-[#581C87]"
+                >
+                    Seleccionado
+                </p>
+            </button>
+        </div>
+
+        <p
+            v-if="errors['trigger.type']"
+            class="mt-2 text-sm text-red-600"
+        >
+            {{ errors['trigger.type'] }}
+        </p>
+
+        <!-- ======================================= -->
+        <!-- EVENTO EN UNA APP -->
+        <!-- ======================================= -->
+
+        <div
+            v-if="trigger.type === 'webhook'"
+            class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
+        >
+            <div>
+                <h4 class="font-semibold text-gray-900">
+                    Elegí qué evento iniciará la automatización
+                </h4>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Primero seleccioná la aplicación y después qué debe pasar en ella.
                 </p>
             </div>
 
-            <!-- EVENTO DEL SERVICIO -->
-            <div v-if="trigger.provider">
-                <label
-                    for="provider_event"
-                    class="block text-sm font-medium text-gray-700"
-                >
-                    Evento
-                </label>
-
-                <select
-                    id="provider_event"
-                    v-model="trigger.config.event"
-                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
-                    :disabled="availableEvents.length === 1"
-                >
-                    <option
-                        v-for="event in availableEvents"
-                        :key="event.type"
-                        :value="event.type"
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+                <!-- APLICACIÓN -->
+                <div>
+                    <label
+                        for="webhook_provider"
+                        class="block text-sm font-medium text-gray-700"
                     >
-                        {{ event.label }}
-                    </option>
-                </select>
+                        Aplicación
+                    </label>
 
-                <p
-                    v-if="selectedEvent?.description"
-                    class="mt-1 text-sm text-gray-500"
-                >
-                    {{ selectedEvent.description }}
-                </p>
+                    <select
+                        id="webhook_provider"
+                        v-model="trigger.provider"
+                        class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
+                    >
+                        <option value="">
+                            Seleccioná una aplicación
+                        </option>
 
-                <p
-                    v-if="errors['trigger.config.event']"
-                    class="mt-1 text-sm text-red-600"
-                >
-                    {{ errors['trigger.config.event'] }}
-                </p>
+                        <option
+                            v-for="group in triggerCatalog"
+                            :key="group.provider"
+                            :value="group.provider"
+                        >
+                            {{
+                                providerLabels[group.provider]
+                                    ?? group.provider
+                            }}
+                        </option>
+                    </select>
+
+                    <p
+                        v-if="errors['trigger.provider']"
+                        class="mt-1 text-sm text-red-600"
+                    >
+                        {{ errors['trigger.provider'] }}
+                    </p>
+                </div>
+
+                <!-- EVENTO -->
+                <div>
+                    <label
+                        for="provider_event"
+                        class="block text-sm font-medium text-gray-700"
+                    >
+                        ¿Qué debe pasar?
+                    </label>
+
+                    <select
+                        id="provider_event"
+                        v-model="trigger.config.event"
+                        class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
+                        :disabled="
+                            !trigger.provider ||
+                            availableEvents.length === 1
+                        "
+                    >
+                        <option
+                            v-if="!trigger.provider"
+                            value=""
+                        >
+                            Primero elegí una aplicación
+                        </option>
+
+                        <option
+                            v-for="event in availableEvents"
+                            :key="event.type"
+                            :value="event.type"
+                        >
+                            {{ event.label }}
+                        </option>
+                    </select>
+
+                    <p
+                        v-if="selectedEvent?.description"
+                        class="mt-1 text-sm text-gray-500"
+                    >
+                        {{ selectedEvent.description }}
+                    </p>
+
+                    <p
+                        v-if="errors['trigger.config.event']"
+                        class="mt-1 text-sm text-red-600"
+                    >
+                        {{ errors['trigger.config.event'] }}
+                    </p>
+                </div>
             </div>
 
             <div
-                class="rounded-md border border-gray-200 bg-white p-3"
+                class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
             >
                 <p class="text-sm text-gray-600">
-                    FlowHub generará automáticamente la dirección
-                    necesaria para recibir los eventos.
+                    FlowHub preparará automáticamente la conexión necesaria para recibir este evento.
                 </p>
             </div>
         </div>
 
-        <!-- PROGRAMADO -->
+        <!-- ======================================= -->
+        <!-- HORARIO -->
+        <!-- ======================================= -->
+
         <div
             v-if="trigger.type === 'schedule'"
-            class="mt-5 space-y-4 rounded-lg bg-gray-50 p-4"
+            class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
         >
             <div>
+                <h4 class="font-semibold text-gray-900">
+                    Elegí cuándo debe ejecutarse
+                </h4>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    FlowHub iniciará esta automatización automáticamente según el horario que definás.
+                </p>
+            </div>
+
+            <div class="mt-5">
                 <label
                     for="frequency"
                     class="block text-sm font-medium text-gray-700"
@@ -337,7 +450,7 @@ watch(
                 <select
                     id="frequency"
                     v-model="trigger.config.frequency"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
                 >
                     <option value="hourly">
                         Cada hora
@@ -362,16 +475,16 @@ watch(
 
             <div
                 v-if="trigger.config.frequency === 'hourly'"
-                class="rounded-md border border-gray-200 bg-white p-3"
+                class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
             >
                 <p class="text-sm text-gray-600">
-                    La automatización se ejecutará automáticamente
-                    una vez cada hora.
+                    Se ejecutará automáticamente una vez cada hora.
                 </p>
             </div>
 
             <div
                 v-if="trigger.config.frequency === 'daily'"
+                class="mt-4"
             >
                 <label
                     for="schedule_time"
@@ -384,12 +497,11 @@ watch(
                     id="schedule_time"
                     v-model="trigger.config.time"
                     type="time"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
                 />
 
                 <p class="mt-1 text-sm text-gray-500">
-                    La automatización se ejecutará todos los días
-                    a la hora seleccionada.
+                    Se ejecutará todos los días a esta hora.
                 </p>
 
                 <p
@@ -402,25 +514,25 @@ watch(
 
             <div
                 v-if="trigger.config.frequency === 'custom'"
+                class="mt-4"
             >
                 <label
                     for="cron_expression"
                     class="block text-sm font-medium text-gray-700"
                 >
-                    Programación avanzada
+                    Horario personalizado
                 </label>
 
                 <input
                     id="cron_expression"
                     v-model="trigger.config.cron_expression"
                     type="text"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
                     placeholder="Ejemplo: 0 8 * * *"
                 />
 
                 <p class="mt-1 text-sm text-gray-500">
-                    Esta opción permite definir un horario
-                    personalizado mediante una expresión Cron.
+                    Esta opción permite configurar una programación más específica.
                 </p>
 
                 <p
@@ -434,6 +546,73 @@ watch(
                     }}
                 </p>
             </div>
+        </div>
+
+        <!-- ======================================= -->
+        <!-- APP EXTERNA / MCP -->
+        <!-- ======================================= -->
+
+        <div
+            v-if="trigger.type === 'mcp'"
+            class="mt-5 rounded-xl border border-purple-100 bg-purple-50 p-5"
+        >
+            <div class="flex items-start gap-4">
+                <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white font-semibold text-[#581C87]"
+                >
+                    ✓
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="font-semibold text-gray-900">
+                            Activación desde una herramienta externa
+                        </h4>
+
+                        <span
+                            class="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-500"
+                        >
+                            Compatible con MCP
+                        </span>
+                    </div>
+
+                    <p class="mt-2 text-sm text-gray-600">
+                        Otra herramienta o asistente conectado con FlowHub podrá iniciar esta automatización por vos.
+                    </p>
+                </div>
+            </div>
+
+            <div
+                class="mt-5 grid gap-3 md:grid-cols-2"
+            >
+                <div
+                    class="rounded-lg border border-purple-100 bg-white p-4"
+                >
+                    <p class="text-sm font-semibold text-gray-800">
+                        1. Guardá la automatización
+                    </p>
+
+                    <p class="mt-1 text-sm text-gray-500">
+                        FlowHub creará automáticamente una clave única y segura.
+                    </p>
+                </div>
+
+                <div
+                    class="rounded-lg border border-purple-100 bg-white p-4"
+                >
+                    <p class="text-sm font-semibold text-gray-800">
+                        2. Conectá la herramienta
+                    </p>
+
+                    <p class="mt-1 text-sm text-gray-500">
+                        Usá esa clave para permitir que la herramienta active esta automatización.
+                    </p>
+                </div>
+            </div>
+
+            <p class="mt-4 text-sm text-gray-600">
+                La información recibida podrá utilizarse después para aplicar filtros y completar las acciones.
+            </p>
         </div>
     </div>
 </template>

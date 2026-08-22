@@ -24,9 +24,9 @@ class TriggerCatalogController extends Controller
                     'providers' => $connectors->availableProviders(),
                 ],
                 [
-                    'type' => 'polling',
-                    'label' => 'Polling',
-                    'description' => 'FlowHub consulta periódicamente la API del proveedor para detectar cambios, en vez de esperar a que el proveedor avise.',
+                    'type' => 'mcp',
+                    'label' => 'Desde una app externa (MCP)',
+                    'description' => 'Se activa cuando otra herramienta o asistente compatible con MCP (Model Context Protocol) invoca el token único de la automatización a través del servidor MCP de FlowHub.',
                 ],
             ],
         ]);

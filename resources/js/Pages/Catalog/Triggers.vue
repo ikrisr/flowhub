@@ -22,7 +22,7 @@ const providerLabels = {
 const icons = {
     schedule: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0Z',
     webhook: 'M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5M10.172 13.828a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5',
-    polling: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+    mcp: 'M6.75 7.5l3 2.25-3 2.25m4.5 0h3M3.75 3h16.5c.621 0 1.125.504 1.125 1.125v15.75c0 .621-.504 1.125-1.125 1.125H3.75A1.125 1.125 0 012.625 19.875V4.125C2.625 3.504 3.129 3 3.75 3z',
 };
 </script>
 
@@ -79,10 +79,6 @@ const icons = {
                                         {{ providerLabels[provider] ?? provider }}
                                     </span>
                                 </div>
-
-                                <p v-if="trigger.type === 'polling'" class="mt-3 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">
-                                    Próximamente
-                                </p>
                             </div>
                         </div>
                     </div>

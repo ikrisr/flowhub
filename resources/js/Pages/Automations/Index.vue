@@ -102,8 +102,8 @@ const deleteAutomation = (automation) => {
                                                         ? 'Programado'
                                                         : automation.trigger?.type === 'webhook'
                                                             ? 'Webhook'
-                                                            : automation.trigger?.type === 'polling'
-                                                                ? 'Polling'
+                                                            : automation.trigger?.type === 'mcp'
+                                                                ? 'MCP'
                                                                 : 'Sin disparador'
                                                 }}
                                             </span>

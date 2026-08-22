@@ -33,19 +33,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Conector OAuth (App\Services\Connectors\SlackConnector). El bot se
+    // instala directamente en el workspace de cada usuario que conecta
+    // Slack (scope de bot, no de identidad), así que el token para ejecutar
+    // acciones queda guardado por conexión y no depende de ningún valor fijo
+    // acá.
     'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
-
-        // Conector OAuth (App\Services\Connectors\SlackConnector). Distinto del
-        // bot_user_oauth_token de arriba: esto identifica/vincula la cuenta del
-        // usuario, el envio de mensajes usa el token del bot de aplicacion.
         'client_id' => env('SLACK_CLIENT_ID'),
         'client_secret' => env('SLACK_CLIENT_SECRET'),
         'redirect' => env('SLACK_REDIRECT_URI'),
-        'scopes' => ['identity.basic', 'identity.email'],
+        'scopes' => ['chat:write', 'channels:manage'],
     ],
 
     'linkedin-openid' => [

@@ -21,29 +21,64 @@ class ConnectionController extends Controller
         'google_calendar' => 'Google Calendar',
     ];
 
-    public function index(Request $request, ConnectorManager $connectors): Response
-    {
+    public function index(
+        Request $request,
+        ConnectorManager $connectors
+    ): Response {
         $existing = $request->user()
             ->connections()
             ->whereNull('revoked_at')
             ->get()
             ->keyBy('provider');
 
-        $apps = collect($connectors->availableProviders())->map(function (string $provider) use ($existing) {
-            $connection = $existing->get($provider);
+        $apps = collect(
+            $connectors->availableProviders()
+        )->map(
+            function (string $provider) use ($existing) {
+                $connection = $existing->get($provider);
 
-            return [
-                'provider' => $provider,
-                'label' => $this->providerLabels[$provider] ?? ucfirst($provider),
-                'connected' => (bool) $connection,
-                'account_name' => $connection?->provider_account_name,
-                'connection_id' => $connection?->id,
-            ];
-        })->values();
+                return [
+                    'provider' => $provider,
 
-        return Inertia::render('Connections/Index', [
-            'apps' => $apps,
-        ]);
+                    'label' =>
+                    $this->providerLabels[$provider]
+                        ?? ucfirst($provider),
+
+                    'connected' =>
+                    (bool) $connection,
+
+                    'account_name' =>
+                    $connection?->provider_account_name,
+
+                    'connection_id' =>
+                    $connection?->id,
+                ];
+            }
+        )->values();
+
+        /*
+     * Estado real de Claude Desktop / MCP
+     * para el usuario autenticado.
+     */
+        $mcpConnected = $request->user()
+            ->mcpConnections()
+            ->where(
+                'client',
+                'claude_desktop'
+            )
+            ->where(
+                'is_active',
+                true
+            )
+            ->exists();
+
+        return Inertia::render(
+            'Connections/Index',
+            [
+                'apps' => $apps,
+                'mcpConnected' => $mcpConnected,
+            ]
+        );
     }
 
     public function redirect(string $provider, ConnectorManager $connectors): RedirectResponse

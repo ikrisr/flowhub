@@ -1,0 +1,66 @@
+{
+  "manifest_version": "0.3",
+  "name": "flowhub-mcp",
+  "version": "1.0.0",
+  "description": "Permite consultar y activar automatizaciones de FlowHub desde Claude Desktop.",
+  "author": {
+    "name": "FlowHub"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.cjs"
+      ],
+      "env": {
+        "FLOWHUB_HOST": "${user_config.flowhub_host}",
+        "FLOWHUB_PORT": "80",
+        "FLOWHUB_VIRTUAL_HOST": "flowhub.com",
+        "FLOWHUB_USER_EMAIL": "${user_config.flowhub_user}",
+        "MCP_INTERNAL_SECRET": "${user_config.mcp_secret}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_automations",
+      "description": "Consulta las automatizaciones disponibles en FlowHub."
+    },
+    {
+      "name": "trigger_automation",
+      "description": "Activa una automatización de FlowHub por su nombre."
+    }
+  ],
+  "user_config": {
+    "flowhub_host": {
+      "type": "string",
+      "title": "Dirección de FlowHub",
+      "description": "Dirección de la máquina virtual donde se ejecuta FlowHub.",
+      "default": "192.168.56.10",
+      "required": true
+    },
+    "flowhub_user": {
+      "type": "string",
+      "title": "Usuario de FlowHub",
+      "description": "Correo de la cuenta de FlowHub que utilizará Claude.",
+      "required": true
+    },
+    "mcp_secret": {
+      "type": "string",
+      "title": "Credencial interna",
+      "description": "Credencial privada de comunicación entre Claude y FlowHub.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

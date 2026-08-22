@@ -48,6 +48,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<McpConnection>
+     */
+    public function mcpConnections(): HasMany
+    {
+        return $this->hasMany(McpConnection::class);
+    }
+
+    /**
      * @return HasMany<Automation>
      */
     public function automations(): HasMany

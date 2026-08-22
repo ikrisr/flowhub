@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "tsx src/index.ts",
-    "tools": "npx @modelcontextprotocol/inspector --cli npx tsx src/index.ts --method tools/list"
+    "tools": "npx @modelcontextprotocol/inspector --cli npx tsx src/index.ts --method tools/list",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/index.cjs"
   },
   "keywords": [],
   "author": "",
@@ -16,5 +17,8 @@
     "@modelcontextprotocol/server": "^2.0.0",
     "tsx": "^4.23.12",
     "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

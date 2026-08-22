@@ -590,128 +590,28 @@ const formatJson = (value) => {
 
                     <!-- MCP -->
                     <div
-                        v-if="
-                            automation.trigger?.type === 'mcp' &&
-                            automation.trigger?.webhook_token
-                        "
-                        class="mt-5 rounded-xl border border-purple-100 bg-purple-50 p-5"
+                        v-if="automation.trigger?.type === 'mcp'"
+                        class="mt-5 flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                        <div class="flex items-start gap-3">
-                            <div
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white font-semibold text-[#581C87]"
-                            >
-                                ✓
-                            </div>
-
-                            <div>
-                                <p
-                                    class="font-semibold text-gray-800"
-                                >
-                                    Lista para conectarse con una herramienta externa
-                                </p>
-
-                                <p
-                                    class="mt-1 text-sm text-gray-600"
-                                >
-                                    FlowHub ya generó la clave necesaria
-                                    para permitir que otra aplicación o
-                                    asistente inicie esta automatización.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div
-                            class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
-                        >
-                            <p
-                                class="text-sm font-medium text-gray-700"
-                            >
-                                Clave de conexión
+                        <div>
+                            <p class="font-semibold text-gray-800">
+                                Aplicación externa
                             </p>
 
-                            <div
-                                class="mt-2 flex items-start gap-2"
-                            >
-                                <code
-                                    class="block flex-1 break-all rounded-lg bg-gray-50 p-3 text-sm text-gray-700"
-                                >
-                                    {{
-                                        automation.trigger
-                                            .webhook_token
-                                    }}
-                                </code>
-
-                                <button
-                                    type="button"
-                                    class="shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-                                    @click="
-                                        copyToClipboard(
-                                            automation.trigger
-                                                .webhook_token,
-                                            'mcp-token'
-                                        )
-                                    "
-                                >
-                                    Copiar
-                                </button>
-                            </div>
-
-                            <p
-                                v-if="
-                                    copiedField ===
-                                    'mcp-token'
-                                "
-                                class="mt-1 text-xs font-medium text-green-600"
-                            >
-                                Copiado.
-                            </p>
-
-                            <p
-                                class="mt-3 text-xs text-amber-700"
-                            >
-                                Guardá esta clave de forma segura.
-                                Quien la tenga puede iniciar esta
-                                automatización.
+                            <p class="mt-1 text-sm text-gray-500">
+                                Compatible con MCP.
                             </p>
                         </div>
 
-                        <details
-                            class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
+                        <Link
+                            :href="route('connections.index')"
+                            class="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-center text-sm font-semibold text-[#581C87] transition hover:bg-gray-100"
                         >
-                            <summary
-                                class="cursor-pointer text-sm font-semibold text-[#581C87]"
-                            >
-                                Ver información técnica para conectar MCP
-                            </summary>
+                            Administrar conexiones
 
-                            <div
-                                class="mt-4 border-t border-gray-100 pt-4"
-                            >
-                                <p
-                                    class="text-xs font-semibold uppercase tracking-wide text-gray-400"
-                                >
-                                    Herramienta
-                                </p>
-
-                                <code
-                                    class="mt-1 block rounded-lg bg-gray-50 p-3 text-sm text-gray-700"
-                                >
-                                    trigger_automation
-                                </code>
-
-                                <p
-                                    class="mt-4 text-sm text-gray-600"
-                                >
-                                    El cliente compatible con MCP debe
-                                    ejecutar esta herramienta usando la
-                                    clave mostrada arriba y puede enviar
-                                    información adicional que FlowHub
-                                    utilizará en filtros y acciones.
-                                </p>
-                            </div>
-                        </details>
+                         </Link>
+                        </div>
                     </div>
-                </div>
 
                 <!-- ======================================= -->
                 <!-- FILTROS -->

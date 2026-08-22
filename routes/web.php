@@ -5,6 +5,8 @@ use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\McpTriggerController;
+use App\Http\Controllers\McpAutomationController;
+use App\Http\Controllers\McpConnectionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TriggerCatalogController;
 use App\Http\Controllers\WebhookController;
@@ -42,9 +44,13 @@ Route::post(
 | Cada automatización MCP utiliza un token único.
 |
 */
+Route::get(
+    '/mcp/automations',
+    [McpAutomationController::class, 'index']
+)->name('mcp.automations');
 
 Route::post(
-    '/mcp/trigger/{token}',
+    '/mcp/trigger',
     McpTriggerController::class
 )->name('mcp.trigger');
 
@@ -132,6 +138,16 @@ Route::middleware('auth')->group(function () {
         '/connections/{connection}',
         [ConnectionController::class, 'destroy']
     )->name('connections.destroy');
+
+    Route::post(
+        '/connections/mcp',
+        [McpConnectionController::class, 'store']
+    )->name('connections.mcp.store');
+
+    Route::delete(
+        '/connections/mcp',
+        [McpConnectionController::class, 'destroy']
+    )->name('connections.mcp.destroy');
 
     /*
     |--------------------------------------------------------------------------

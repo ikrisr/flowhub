@@ -4,6 +4,7 @@ use App\Http\Controllers\ActionCatalogController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\McpTriggerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TriggerCatalogController;
 use App\Http\Controllers\WebhookController;
@@ -31,6 +32,21 @@ Route::post(
     '/webhook/{provider}/{webhookToken}',
     WebhookController::class
 )->name('webhooks.receive');
+
+/*
+|--------------------------------------------------------------------------
+| Disparador MCP público
+|--------------------------------------------------------------------------
+|
+| Esta ruta recibe las llamadas realizadas por el servidor MCP.
+| Cada automatización MCP utiliza un token único.
+|
+*/
+
+Route::post(
+    '/mcp/trigger/{token}',
+    McpTriggerController::class
+)->name('mcp.trigger');
 
 /*
 |--------------------------------------------------------------------------
@@ -65,8 +81,10 @@ Route::middleware('auth')->group(function () {
         [AutomationController::class, 'update']
     )->name('automations.update');
 
-    Route::delete('/automations/{automation}', [AutomationController::class, 'destroy'])
-        ->name('automations.destroy');
+    Route::delete(
+        '/automations/{automation}',
+        [AutomationController::class, 'destroy']
+    )->name('automations.destroy');
 
     Route::get(
         '/automations/{automation}',
@@ -79,11 +97,15 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/catalog/actions', [ActionCatalogController::class, 'index'])
-        ->name('catalog.actions');
+    Route::get(
+        '/catalog/actions',
+        [ActionCatalogController::class, 'index']
+    )->name('catalog.actions');
 
-    Route::get('/catalog/triggers', [TriggerCatalogController::class, 'index'])
-        ->name('catalog.triggers');
+    Route::get(
+        '/catalog/triggers',
+        [TriggerCatalogController::class, 'index']
+    )->name('catalog.triggers');
 
     /*
     |--------------------------------------------------------------------------
@@ -91,17 +113,25 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/connections', [ConnectionController::class, 'index'])
-        ->name('connections.index');
+    Route::get(
+        '/connections',
+        [ConnectionController::class, 'index']
+    )->name('connections.index');
 
-    Route::get('/connections/{provider}/redirect', [ConnectionController::class, 'redirect'])
-        ->name('connections.redirect');
+    Route::get(
+        '/connections/{provider}/redirect',
+        [ConnectionController::class, 'redirect']
+    )->name('connections.redirect');
 
-    Route::get('/connections/{provider}/callback', [ConnectionController::class, 'callback'])
-        ->name('connections.callback');
+    Route::get(
+        '/connections/{provider}/callback',
+        [ConnectionController::class, 'callback']
+    )->name('connections.callback');
 
-    Route::delete('/connections/{connection}', [ConnectionController::class, 'destroy'])
-        ->name('connections.destroy');
+    Route::delete(
+        '/connections/{connection}',
+        [ConnectionController::class, 'destroy']
+    )->name('connections.destroy');
 
     /*
     |--------------------------------------------------------------------------
@@ -109,14 +139,20 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/profile', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
+    Route::get(
+        '/profile',
+        [ProfileController::class, 'edit']
+    )->name('profile.edit');
 
-    Route::patch('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
+    Route::patch(
+        '/profile',
+        [ProfileController::class, 'update']
+    )->name('profile.update');
 
-    Route::delete('/profile', [ProfileController::class, 'destroy'])
-        ->name('profile.destroy');
+    Route::delete(
+        '/profile',
+        [ProfileController::class, 'destroy']
+    )->name('profile.destroy');
 });
 
 require __DIR__ . '/auth.php';

@@ -7,20 +7,33 @@ use Illuminate\Support\Str;
 
 class TriggerSaver
 {
+    /**
+     * Guarda o actualiza el disparador de una automatización.
+     */
     public function save(
         Automation $automation,
         array $trigger
     ): void {
         $triggerType = $trigger['type'];
 
+        $existingTrigger =
+            $automation->trigger;
+
+        $existingType =
+            $existingTrigger?->type;
+
         /*
-         * Conserva el secreto de firma si ya existía, para no
-         * invalidar un webhook que el usuario ya configuró del
-         * lado del proveedor (ej. GitHub) con el valor anterior.
+         * El secreto criptográfico pertenece únicamente
+         * a disparadores webhook.
          */
         $webhookSecret =
-            $automation->trigger?->config['webhook_secret']
-            ?? null;
+            $existingType === 'webhook'
+                ? (
+                    $existingTrigger?->config[
+                        'webhook_secret'
+                    ] ?? null
+                )
+                : null;
 
         if (
             $triggerType === 'webhook'
@@ -30,6 +43,10 @@ class TriggerSaver
                 Str::random(40);
         }
 
+        /*
+         * Configuración específica de cada tipo
+         * de disparador.
+         */
         $config = match ($triggerType) {
 
             /*
@@ -37,53 +54,71 @@ class TriggerSaver
              */
             'schedule' => [
                 'frequency' =>
-                    $trigger['config']['frequency'] ?? null,
+                    $trigger['config']['frequency']
+                    ?? null,
 
                 'time' =>
-                    $trigger['config']['time'] ?? null,
+                    $trigger['config']['time']
+                    ?? null,
 
                 'cron_expression' =>
-                    $trigger['config']['cron_expression'] ?? null,
+                    $trigger['config']['cron_expression']
+                    ?? null,
             ],
 
             /*
-             * Disparador proveniente de cualquier
-             * conector compatible con webhooks.
+             * Disparador por webhook.
              */
             'webhook' => [
                 'event' =>
-                    $trigger['config']['event'] ?? null,
+                    $trigger['config']['event']
+                    ?? null,
 
                 'webhook_secret' =>
                     $webhookSecret,
             ],
 
+            /*
+             * MCP no necesita configuración adicional.
+             * Su identificación se realiza mediante
+             * un token único.
+             */
+            'mcp' => [],
+
             default => [],
         };
 
         /*
-         * Conserva el token si ya existía.
+         * Tanto webhook como MCP necesitan un
+         * token público difícil de adivinar.
          */
-        $webhookToken =
-            $automation->trigger?->webhook_token;
+        $token = null;
 
-        /*
-         * Genera un token único para nuevos webhooks.
-         */
         if (
-            $triggerType === 'webhook'
-            && ! $webhookToken
+            in_array(
+                $triggerType,
+                ['webhook', 'mcp'],
+                true
+            )
         ) {
-            $webhookToken =
-                (string) Str::uuid();
-        }
-
-        /*
-         * Los triggers programados no necesitan
-         * una URL pública de webhook.
-         */
-        if ($triggerType !== 'webhook') {
-            $webhookToken = null;
+            /*
+             * Si estamos editando una automatización
+             * del mismo tipo, conservamos su token.
+             */
+            if (
+                $existingType === $triggerType
+                && $existingTrigger?->webhook_token
+            ) {
+                $token =
+                    $existingTrigger->webhook_token;
+            } else {
+                /*
+                 * Si es nuevo o cambió de tipo,
+                 * generamos un token diferente.
+                 */
+                $token =
+                    (string) Str::uuid();
+            }
         }
 
         $automation->trigger()->updateOrCreate(
@@ -95,14 +130,24 @@ class TriggerSaver
                 'type' =>
                     $triggerType,
 
+                /*
+                 * MCP y schedule no pertenecen
+                 * a ningún proveedor externo.
+                 */
                 'provider' =>
-                    $trigger['provider'] ?? null,
+                    $triggerType === 'webhook'
+                        ? ($trigger['provider'] ?? null)
+                        : null,
 
                 'config' =>
                     $config,
 
+                /*
+                 * Reutilizamos esta columna para el
+                 * token público de webhook o MCP.
+                 */
                 'webhook_token' =>
-                    $webhookToken,
+                    $token,
             ]
         );
     }

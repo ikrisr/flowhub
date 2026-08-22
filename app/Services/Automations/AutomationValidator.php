@@ -26,7 +26,7 @@ class AutomationValidator
 
         /*
          * Proveedores y eventos que realmente
-         * pueden funcionar como disparadores.
+         * pueden funcionar como disparadores webhook.
          */
         $triggerCatalog =
             collect($this->triggerCatalog->all());
@@ -84,9 +84,13 @@ class AutomationValidator
 
             'trigger.type' => [
                 'required',
-                'in:schedule,webhook',
+                'in:schedule,webhook,mcp',
             ],
 
+            /*
+             * Solo los webhooks necesitan proveedor.
+             * MCP es un disparador propio de FlowHub.
+             */
             'trigger.provider' => [
                 'required_if:trigger.type,webhook',
                 'nullable',
@@ -98,12 +102,18 @@ class AutomationValidator
                 'array',
             ],
 
+            /*
+             * Evento del proveedor webhook.
+             */
             'trigger.config.event' => [
                 'required_if:trigger.type,webhook',
                 'nullable',
                 Rule::in($availableEvents),
             ],
 
+            /*
+             * Configuración del disparador programado.
+             */
             'trigger.config.frequency' => [
                 'required_if:trigger.type,schedule',
                 'nullable',

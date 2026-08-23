@@ -120,8 +120,8 @@ class GoogleCalendarConnector implements ConnectorInterface, ActionExecutable
             ->post('https://www.googleapis.com/calendar/v3/calendars/primary/events', [
                 'summary' => $config['summary'],
                 'description' => $config['description'] ?? '',
-                'start' => ['dateTime' => $config['start']],
-                'end' => ['dateTime' => $config['end']],
+                'start' => ['dateTime' => $this->toRfc3339($config['start'])],
+                'end' => ['dateTime' => $this->toRfc3339($config['end'])],
             ])
             ->throw();
 
@@ -132,5 +132,16 @@ class GoogleCalendarConnector implements ConnectorInterface, ActionExecutable
                 'url' => $response->json('htmlLink'),
             ],
         ];
+    }
+
+    /**
+     * El input <datetime-local> del formulario llega sin segundos ni zona
+     * horaria (ej. "2026-08-24T08:30"). La API de Calendar exige RFC 3339
+     * completo con offset, o rechaza el evento con 400 Bad Request.
+     */
+    protected function toRfc3339(string $dateTime): string
+    {
+        return Carbon::parse($dateTime, Config::get('app.timezone'))
+            ->toRfc3339String();
     }
 }

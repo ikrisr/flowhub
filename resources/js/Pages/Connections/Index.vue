@@ -254,7 +254,7 @@ defineProps({
                                             Usá Claude para consultar e iniciar tus automatizaciones de FlowHub.
                                         </p>
 
-                            
+
                                     </div>
                                 </div>
 

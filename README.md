@@ -14,9 +14,9 @@ Las automatizaciones se procesan de forma asíncrona utilizando RabbitMQ y un wo
 
 Este proyecto fue desarrollado exclusivamente con fines académicos como parte del **Segundo Proyecto Programado del curso ISW-811**.
 
-**Universidad Técnica Nacional**  
-**Carrera:** Ingeniería del Software  
-**Curso:** ISW-811 Aplicaciones Web utilizando Software Libre  
+**Universidad Técnica Nacional**
+**Carrera:** Ingeniería del Software
+**Curso:** ISW-811 Aplicaciones Web utilizando Software Libre
 
 ### Desarrollado por
 

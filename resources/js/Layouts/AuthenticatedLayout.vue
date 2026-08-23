@@ -169,6 +169,17 @@ const catalogMenuOpen = ref(false);
                         Automatizaciones
                     </Link>
 
+                    <Link
+                        :href="route('history.index')"
+                        class="flex items-center gap-3 rounded-md px-3 py-2 text-base font-medium text-gray-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Historial
+                    </Link>
+
                     <!-- Catálogos (submenú) -->
                     <button
                         type="button"

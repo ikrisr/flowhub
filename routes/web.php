@@ -4,6 +4,7 @@ use App\Http\Controllers\ActionCatalogController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\McpTriggerController;
 use App\Http\Controllers\McpAutomationController;
 use App\Http\Controllers\McpConnectionController;
@@ -96,6 +97,15 @@ Route::middleware('auth')->group(function () {
         '/automations/{automation}',
         [AutomationController::class, 'show']
     )->name('automations.show');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Historial de ejecuciones
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/history', [HistoryController::class, 'index'])
+        ->name('history.index');
 
     /*
     |--------------------------------------------------------------------------

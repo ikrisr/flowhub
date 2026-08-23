@@ -29,6 +29,22 @@ const availableFields = computed(() =>
 );
 
 /*
+ * Un campo de acción puede acotar qué datos del disparador tiene
+ * sentido ofrecerle (p. ej. "Número de issue" solo el número del
+ * issue, "Usuarios a asignar" ninguno). Si no lo declara, se ofrecen
+ * todos -así siguen funcionando campos como el cuerpo del mensaje-.
+ */
+const insertableFieldsFor = (field) => {
+    if (!field.insertable_fields) {
+        return availableFields.value;
+    }
+
+    return availableFields.value.filter((triggerField) =>
+        field.insertable_fields.includes(triggerField.value)
+    );
+};
+
+/*
  * Marcador {{trigger.campo}} que TemplateResolver reemplaza por el
  * valor real del disparador al ejecutar la automatización. El usuario
  * nunca lo ve ni lo escribe: en el textarea se muestra como
@@ -126,8 +142,72 @@ const resetAction = (action) => {
     action.config = {};
 };
 
+/*
+ * Los campos "auto_fill" (con un único dato del disparador ,
+ * p. ej. "Número de issue") se completan solos apenas se elige la
+ * acción y quedan bloqueados.
+ */
 const resetConfig = (action) => {
     action.config = {};
+
+    actionFields(action.provider, action.type).forEach((field) => {
+        if (!field.auto_fill || field.insertable_fields?.length !== 1) {
+            return;
+        }
+
+        const triggerField = availableFields.value.find(
+            (candidate) =>
+                candidate.value === field.insertable_fields[0]
+        );
+
+        if (triggerField) {
+            action.config[field.name] = rawToken(triggerField);
+        }
+    });
+};
+
+/*
+ * El campo "to" de Gmail  guarda un array, uno por
+ * destinatario.
+ */
+const recipientsList = (action, field) => {
+    const raw = action.config[field.name];
+
+    if (Array.isArray(raw)) {
+        return raw.length > 0 ? raw : [''];
+    }
+
+    if (typeof raw === 'string' && raw.trim() !== '') {
+        return raw.split(',').map((email) => email.trim());
+    }
+
+    return [''];
+};
+
+const setRecipient = (action, field, index, value) => {
+    const list = [...recipientsList(action, field)];
+    list[index] = value;
+    action.config[field.name] = list;
+};
+
+const addRecipient = (action, field) => {
+    action.config[field.name] = [
+        ...recipientsList(action, field),
+        '',
+    ];
+};
+
+const removeRecipient = (action, field, index) => {
+    const list = recipientsList(action, field);
+
+    if (list.length <= 1) {
+        action.config[field.name] = [''];
+        return;
+    }
+
+    action.config[field.name] = list.filter(
+        (_, i) => i !== index
+    );
 };
 </script>
 
@@ -349,24 +429,118 @@ const resetConfig = (action) => {
                                 "
                             ></textarea>
 
+                            <div
+                                v-else-if="field.type === 'email_list'"
+                                class="mt-1 space-y-2"
+                            >
+                                <div
+                                    v-for="(recipient, rIndex) in recipientsList(
+                                        action,
+                                        field
+                                    )"
+                                    :key="rIndex"
+                                    class="flex gap-2"
+                                >
+                                    <input
+                                        :value="recipient"
+                                        type="email"
+                                        placeholder="correo@ejemplo.com"
+                                        class="block w-full rounded-md border-gray-300 shadow-sm"
+                                        @input="
+                                            setRecipient(
+                                                action,
+                                                field,
+                                                rIndex,
+                                                $event.target.value
+                                            )
+                                        "
+                                    />
+
+                                    <button
+                                        v-if="
+                                            recipientsList(
+                                                action,
+                                                field
+                                            ).length > 1
+                                        "
+                                        type="button"
+                                        class="shrink-0 rounded-md border border-gray-200 px-3 text-sm font-medium text-red-600 hover:bg-red-50"
+                                        @click="
+                                            removeRecipient(
+                                                action,
+                                                field,
+                                                rIndex
+                                            )
+                                        "
+                                    >
+                                        Quitar
+                                    </button>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    class="text-sm font-medium text-[#581C87] hover:text-[#6b21a8]"
+                                    @click="addRecipient(action, field)"
+                                >
+                                    + Agregar destinatario
+                                </button>
+                            </div>
+
                             <input
-                                v-else
+                                v-else-if="field.type === 'datetime'"
                                 v-model="
                                     action.config[field.name]
                                 "
-                                :type="
-                                    field.type === 'datetime'
-                                        ? 'datetime-local'
-                                        : 'text'
-                                "
+                                type="datetime-local"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                            />
+
+                            <!-- CAMPO AUTOCOMPLETADO Y BLOQUEADO -->
+                            <div v-else-if="field.auto_fill" class="mt-1">
+                                <input
+                                    :value="
+                                        toFriendlyText(
+                                            action.config[field.name],
+                                            availableFields
+                                        )
+                                    "
+                                    type="text"
+                                    disabled
+                                    class="block w-full rounded-md border-gray-200 bg-gray-100 text-gray-500 shadow-sm"
+                                />
+
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Se completa solo con el dato del disparador.
+                                </p>
+                            </div>
+
+                            <input
+                                v-else
+                                :value="
+                                    toFriendlyText(
+                                        action.config[field.name],
+                                        availableFields
+                                    )
+                                "
+                                type="text"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                @input="
+                                    action.config[field.name] =
+                                        toRawText(
+                                            $event.target.value,
+                                            availableFields
+                                        )
+                                "
                             />
 
                             <!-- INSERTAR DATOS DEL DISPARADOR -->
                             <div
                                 v-if="
-                                    availableFields.length > 0 &&
-                                    field.type === 'textarea'
+                                    !field.auto_fill &&
+                                    insertableFieldsFor(field).length > 0 &&
+                                    (field.type === 'textarea' ||
+                                        field.type === 'text' ||
+                                        !field.type)
                                 "
                                 class="mt-2 rounded-lg border border-gray-100 bg-gray-50 p-3"
                             >
@@ -376,7 +550,7 @@ const resetConfig = (action) => {
 
                                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
                                     <label
-                                        v-for="triggerField in availableFields"
+                                        v-for="triggerField in insertableFieldsFor(field)"
                                         :key="triggerField.value"
                                         class="flex items-center gap-1.5 text-xs text-gray-600"
                                     >

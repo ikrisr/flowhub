@@ -39,11 +39,7 @@ class SlackConnector implements ConnectorInterface, ActionExecutable
     }
 
     /**
-     * No usamos Socialite::driver('slack')->user() acá: en modo bot
-     * (->asBotUser()), Socialite intenta identificar al usuario llamando a
-     * users.identity con el token devuelto, pero ese token es el del bot y
-     * no tiene scope de identidad, así que esa llamada siempre falla.
-     * En su lugar hacemos el intercambio de código nosotros mismos —
+     * Hacemos el intercambio de código nosotros mismos —
      * Slack ya nos da todo lo que necesitamos (token del bot, workspace,
      * usuario que autorizó) en la misma respuesta de oauth.v2.access —
      * y replicamos a mano la verificación de "state" que hace Socialite.
@@ -109,14 +105,6 @@ class SlackConnector implements ConnectorInterface, ActionExecutable
                 'fields' => [
                     ['name' => 'channel', 'label' => 'Canal (ej. #general o ID)', 'type' => 'text', 'required' => true],
                     ['name' => 'message', 'label' => 'Mensaje', 'type' => 'textarea', 'required' => true],
-                ],
-            ],
-            [
-                'type' => 'create_channel',
-                'label' => 'Crear canal',
-                'description' => 'Crea un canal público nuevo en el workspace de Slack, vía el bot de la aplicación.',
-                'fields' => [
-                    ['name' => 'name', 'label' => 'Nombre del canal', 'type' => 'text', 'required' => true],
                 ],
             ],
         ];

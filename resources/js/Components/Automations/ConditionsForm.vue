@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { availableTriggerFields } from '@/lib/triggerFields';
 
 const props = defineProps({
@@ -71,6 +71,97 @@ const operators = [
     },
 ];
 
+/*
+ * Las 4 comparaciones más usadas quedan como botones a la vista.
+ * El resto (comparaciones numéricas y regex) se esconde detrás
+ * de "Más opciones" para no abrumar con una lista de 11 ítems.
+ */
+const commonOperatorValues = [
+    'equals',
+    'contains',
+    'not_contains',
+    'not_equals',
+];
+
+const commonOperators = operators.filter((operator) =>
+    commonOperatorValues.includes(operator.value)
+);
+
+const advancedOperators = operators.filter((operator) =>
+    !commonOperatorValues.includes(operator.value)
+);
+
+const operatorLabels = Object.fromEntries(
+    operators.map((operator) => [operator.value, operator.label])
+);
+
+/*
+ * Verbo en la frase-resumen para cada comparación (distinto del
+ * label del select, que está en infinitivo/sustantivo).
+ */
+const operatorVerbs = {
+    equals: 'sea exactamente',
+    not_equals: 'sea distinto de',
+    contains: 'contenga',
+    not_contains: 'no contenga',
+    starts_with: 'empiece con',
+    ends_with: 'termine con',
+    greater_than: 'sea mayor que',
+    greater_than_or_equal: 'sea mayor o igual que',
+    less_than: 'sea menor que',
+    less_than_or_equal: 'sea menor o igual que',
+    matches_regex: 'coincida con el patrón',
+};
+
+/*
+ * Frase con artículo para cada dato disponible del disparador,
+ * usada en el resumen en lenguaje simple de cada filtro.
+ */
+const fieldArticlePhrases = {
+    'issue.title': 'el título del issue',
+    'issue.body': 'la descripción del issue',
+    'sender.login': 'el usuario que abrió el issue',
+    'repository.full_name': 'el repositorio',
+};
+
+/*
+ * "Más opciones" se abre por filtro. Si el filtro ya tiene
+ * seleccionada una comparación avanzada (p. ej. al editar una
+ * automatización guardada), se muestra abierto de entrada.
+ */
+const expandedOperators = reactive({});
+
+const isAdvancedOperator = (operator) =>
+    !commonOperatorValues.includes(operator);
+
+const operatorsExpanded = (index, condition) =>
+    expandedOperators[index] ?? isAdvancedOperator(condition.operator);
+
+const toggleAdvancedOperators = (index, condition) => {
+    expandedOperators[index] = !operatorsExpanded(index, condition);
+};
+
+/*
+ * Resumen en lenguaje simple de lo que hace el filtro, para que
+ * alcance con leer una frase en vez de interpretar campo/operador/valor.
+ */
+const conditionSummary = (condition) => {
+    const phrase = isMcp.value
+        ? (condition.field
+            ? `el dato "${condition.field}"`
+            : 'el dato que elijas')
+        : (fieldArticlePhrases[condition.field] ?? 'el dato que elijas');
+
+    const verb =
+        operatorVerbs[condition.operator] ?? 'cumpla la condición';
+
+    const value = condition.value
+        ? `"${condition.value}"`
+        : '…';
+
+    return `Va a continuar cuando ${phrase} ${verb} ${value}.`;
+};
+
 const availableFields = computed(() =>
     availableTriggerFields(props.trigger)
 );
@@ -79,24 +170,20 @@ const isMcp = computed(() => {
     return props.trigger.type === 'mcp';
 });
 
-const conditionsAvailable = computed(() => {
-    if (isMcp.value) {
-        return true;
-    }
-
-    return availableFields.value.length > 0;
-});
+/*
+ * MCP (Claude Desktop) no ofrece filtros -solo activa o consulta
+ * la automatización por nombre, sin datos propios que filtrar-,
+ * así que solo hay filtros cuando el evento elegido trae datos.
+ */
+const conditionsAvailable = computed(() =>
+    availableFields.value.length > 0
+);
 
 const addCondition = () => {
     props.conditions.push({
-        field: isMcp.value
-            ? ''
-            : (availableFields.value[0]?.value ?? ''),
-
+        field: availableFields.value[0]?.value ?? '',
         operator: 'equals',
-
         value: '',
-
         logic: 'and',
     });
 };
@@ -116,21 +203,16 @@ watch(
     ],
     () => {
         /*
-         * Los horarios no reciben datos externos,
-         * por lo que no necesitan filtros.
+         * Los horarios no reciben datos externos, y MCP solo
+         * activa o consulta la automatización por nombre -ninguno
+         * de los dos manda datos propios para filtrar-.
          */
-        if (props.trigger.type === 'schedule') {
+        if (
+            props.trigger.type === 'schedule' ||
+            props.trigger.type === 'mcp'
+        ) {
             props.conditions.splice(0);
 
-            return;
-        }
-
-        /*
-         * Una app externa puede enviar distintos
-         * tipos de información, así que permitimos
-         * que el usuario indique el dato manualmente.
-         */
-        if (props.trigger.type === 'mcp') {
             return;
         }
 
@@ -207,6 +289,45 @@ watch(
         </div>
 
         <!-- ======================================= -->
+        <!-- MCP: SIN FILTROS -->
+        <!-- ======================================= -->
+
+        <div v-else-if="trigger.type === 'mcp'">
+            <div class="flex items-start gap-3">
+                <div
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 font-semibold text-gray-600"
+                >
+                    2
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        ¿Querés agregar filtros?
+                    </h3>
+
+                    <p class="mt-1 text-sm text-gray-500">
+                        No hace falta en este caso.
+                    </p>
+                </div>
+            </div>
+
+            <div
+                class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-5"
+            >
+                <p class="font-medium text-gray-800">
+                    Esta automatización se ejecutará directamente
+                </p>
+
+                <p class="mt-1 text-sm text-gray-600">
+                    Claude Desktop (u otra herramienta MCP conectada) solo
+                    activa o consulta la automatización por nombre — no manda
+                    datos propios para filtrar, así que FlowHub continúa
+                    directo con las acciones apenas se activa.
+                </p>
+            </div>
+        </div>
+
+        <!-- ======================================= -->
         <!-- EVENTO / APP EXTERNA -->
         <!-- ======================================= -->
 
@@ -254,60 +375,11 @@ watch(
             </div>
 
             <!-- ======================================= -->
-            <!-- MCP SIN FILTROS -->
-            <!-- ======================================= -->
-
-            <div
-                v-if="
-                    isMcp &&
-                    conditions.length === 0
-                "
-                class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
-            >
-                <div class="flex items-start gap-3">
-                    <div
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-sm font-semibold text-green-700"
-                    >
-                        ✓
-                    </div>
-
-                    <div>
-                        <p class="font-medium text-gray-800">
-                            Por ahora, cualquier activación podrá continuar
-                        </p>
-
-                        <p class="mt-1 text-sm text-gray-600">
-                            No agregaste filtros. Cuando una herramienta
-                            conectada active FlowHub, la automatización
-                            continuará directamente con las acciones.
-                        </p>
-                    </div>
-                </div>
-
-                <div
-                    class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
-                >
-                    <p class="text-sm font-medium text-gray-700">
-                        ¿Cuándo puede servir un filtro?
-                    </p>
-
-                    <p class="mt-1 text-sm text-gray-500">
-                        Por ejemplo, podés continuar solamente cuando
-                        la prioridad sea alta, el mensaje contenga una
-                        palabra específica o corresponda a cierto usuario.
-                    </p>
-                </div>
-            </div>
-
-            <!-- ======================================= -->
             <!-- WEBHOOK SIN DATOS -->
             <!-- ======================================= -->
 
             <div
-                v-if="
-                    !isMcp &&
-                    !conditionsAvailable
-                "
+                v-if="!conditionsAvailable"
                 class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
             >
                 <p class="font-medium text-gray-800">
@@ -369,8 +441,7 @@ watch(
                                 <p
                                     class="mt-0.5 text-xs text-gray-500"
                                 >
-                                    Definí qué información debe cumplir
-                                    esta regla.
+                                    Completá la frase de abajo.
                                 </p>
                             </div>
 
@@ -383,32 +454,21 @@ watch(
                             </button>
                         </div>
 
-                        <!-- CAMPOS -->
-                        <div
-                            class="mt-5 grid gap-4 md:grid-cols-3"
-                        >
-                            <!-- DATO -->
-                            <div>
-                                <label
-                                    class="block text-sm font-medium text-gray-700"
+                        <!-- FRASE: DATO + COMPARACIÓN + VALOR -->
+                        <div class="mt-5">
+                            <div
+                                class="flex flex-wrap items-center gap-2 text-sm"
+                            >
+                                <span
+                                    class="font-semibold text-gray-700"
                                 >
-                                    Qué dato revisar
-                                </label>
+                                    Continuar solo si
+                                </span>
 
-                                <!-- MCP -->
-                                <input
-                                    v-if="isMcp"
-                                    v-model="condition.field"
-                                    type="text"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                                    placeholder="Ej: priority"
-                                />
-
-                                <!-- EVENTO -->
+                                <!-- DATO: EVENTO -->
                                 <select
-                                    v-else
                                     v-model="condition.field"
-                                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
+                                    class="rounded-full border-purple-200 bg-white py-1.5 pl-3 text-sm font-semibold text-[#581C87] shadow-sm"
                                 >
                                     <option
                                         v-for="field in availableFields"
@@ -419,95 +479,151 @@ watch(
                                     </option>
                                 </select>
 
-                                <p
-                                    v-if="isMcp"
-                                    class="mt-1 text-xs text-gray-500"
-                                >
-                                    Ejemplos: priority, message
-                                    o user.email
-                                </p>
-
-                                <p
-                                    v-if="
-                                        errors[
-                                            `conditions.${index}.field`
-                                        ]
-                                    "
-                                    class="mt-1 text-sm text-red-600"
+                                <span
+                                    class="font-semibold text-gray-700"
                                 >
                                     {{
-                                        errors[
-                                            `conditions.${index}.field`
-                                        ]
+                                        operatorLabels[
+                                            condition.operator
+                                        ]?.toLowerCase() ??
+                                        'cumple'
                                     }}
-                                </p>
-                            </div>
-
-                            <!-- COMPARACIÓN -->
-                            <div>
-                                <label
-                                    class="block text-sm font-medium text-gray-700"
-                                >
-                                    Qué debe cumplir
-                                </label>
-
-                                <select
-                                    v-model="condition.operator"
-                                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
-                                >
-                                    <option
-                                        v-for="operator in operators"
-                                        :key="operator.value"
-                                        :value="operator.value"
-                                    >
-                                        {{ operator.label }}
-                                    </option>
-                                </select>
-
-                                <p
-                                    v-if="
-                                        errors[
-                                            `conditions.${index}.operator`
-                                        ]
-                                    "
-                                    class="mt-1 text-sm text-red-600"
-                                >
-                                    {{
-                                        errors[
-                                            `conditions.${index}.operator`
-                                        ]
-                                    }}
-                                </p>
-                            </div>
-
-                            <!-- VALOR -->
-                            <div>
-                                <label
-                                    class="block text-sm font-medium text-gray-700"
-                                >
-                                    Valor esperado
-                                </label>
+                                </span>
 
                                 <input
                                     v-model="condition.value"
                                     type="text"
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                    class="w-36 rounded-full border-gray-300 px-3 py-1.5 text-center text-sm font-semibold shadow-sm"
                                     placeholder="Ej: high"
                                 />
+                            </div>
 
-                                <p
-                                    v-if="
-                                        errors[
-                                            `conditions.${index}.value`
-                                        ]
+                            <!-- COMPARACIONES: BOTONES -->
+                            <div
+                                class="mt-4 flex flex-wrap items-center gap-2"
+                            >
+                                <button
+                                    v-for="operator in commonOperators"
+                                    :key="operator.value"
+                                    type="button"
+                                    class="rounded-full border px-3 py-1.5 text-xs font-semibold transition"
+                                    :class="
+                                        condition.operator ===
+                                        operator.value
+                                            ? 'border-[#581C87] bg-[#581C87] text-white'
+                                            : 'border-gray-300 text-gray-600 hover:border-[#581C87] hover:text-[#581C87]'
                                     "
-                                    class="mt-1 text-sm text-red-600"
+                                    @click="
+                                        condition.operator =
+                                            operator.value
+                                    "
+                                >
+                                    {{ operator.label }}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-400 hover:border-gray-400 hover:text-gray-600"
+                                    @click="
+                                        toggleAdvancedOperators(
+                                            index,
+                                            condition
+                                        )
+                                    "
                                 >
                                     {{
-                                        errors[
-                                            `conditions.${index}.value`
-                                        ]
+                                        operatorsExpanded(
+                                            index,
+                                            condition
+                                        )
+                                            ? 'Menos opciones ﹀'
+                                            : 'Más opciones ﹀'
                                     }}
+                                </button>
+
+                                <div
+                                    v-if="
+                                        operatorsExpanded(
+                                            index,
+                                            condition
+                                        )
+                                    "
+                                    class="mt-1 flex w-full flex-wrap gap-2 border-t border-dashed border-gray-200 pt-3"
+                                >
+                                    <button
+                                        v-for="operator in advancedOperators"
+                                        :key="operator.value"
+                                        type="button"
+                                        class="rounded-full border px-3 py-1.5 text-xs font-semibold transition"
+                                        :class="
+                                            condition.operator ===
+                                            operator.value
+                                                ? 'border-[#581C87] bg-[#581C87] text-white'
+                                                : 'border-gray-300 text-gray-600 hover:border-[#581C87] hover:text-[#581C87]'
+                                        "
+                                        @click="
+                                            condition.operator =
+                                                operator.value
+                                        "
+                                    >
+                                        {{ operator.label }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <p
+                                v-if="
+                                    errors[
+                                        `conditions.${index}.field`
+                                    ]
+                                "
+                                class="mt-2 text-sm text-red-600"
+                            >
+                                {{
+                                    errors[
+                                        `conditions.${index}.field`
+                                    ]
+                                }}
+                            </p>
+
+                            <p
+                                v-if="
+                                    errors[
+                                        `conditions.${index}.operator`
+                                    ]
+                                "
+                                class="mt-1 text-sm text-red-600"
+                            >
+                                {{
+                                    errors[
+                                        `conditions.${index}.operator`
+                                    ]
+                                }}
+                            </p>
+
+                            <p
+                                v-if="
+                                    errors[
+                                        `conditions.${index}.value`
+                                    ]
+                                "
+                                class="mt-1 text-sm text-red-600"
+                            >
+                                {{
+                                    errors[
+                                        `conditions.${index}.value`
+                                    ]
+                                }}
+                            </p>
+
+                            <!-- RESUMEN EN LENGUAJE SIMPLE -->
+                            <div
+                                class="mt-4 rounded-lg bg-green-50 px-3 py-2.5"
+                            >
+                                <p
+                                    class="text-sm font-medium text-green-700"
+                                >
+                                    {{ conditionSummary(condition) }}
                                 </p>
                             </div>
                         </div>
@@ -590,7 +706,6 @@ watch(
 
             <div
                 v-if="
-                    !isMcp &&
                     conditionsAvailable &&
                     conditions.length === 0
                 "

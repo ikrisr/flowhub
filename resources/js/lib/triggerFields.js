@@ -12,6 +12,10 @@
 const FIELDS_BY_PROVIDER = {
     github: [
         {
+            value: 'issue.number',
+            label: 'Número del issue',
+        },
+        {
             value: 'issue.title',
             label: 'Título del issue',
         },

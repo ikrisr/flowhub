@@ -119,11 +119,68 @@ export const findSchedulePreset = (expression) =>
     );
 
 /*
+ * "M H * * *": todos los días a una hora fija (sin restricción de
+ * día de semana ni de mes) -lo que arma, por ejemplo, quien prueba
+ * la automatización eligiendo "una hora específica" sin días-.
+ */
+const describeDailyCron = (expression) => {
+    const match = (expression ?? '').match(
+        /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+\*$/
+    );
+
+    if (!match) {
+        return null;
+    }
+
+    const [, minute, hour] = match;
+
+    return `todos los días a las ${pad2(hour)}:${pad2(minute)}`;
+};
+
+/*
+ * "M H D * *": un día fijo del mes a una hora fija.
+ */
+const describeMonthlyCron = (expression) => {
+    const match = (expression ?? '').match(
+        /^(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+\*\s+\*$/
+    );
+
+    if (!match) {
+        return null;
+    }
+
+    const [, minute, hour, day] = match;
+
+    return `el día ${parseInt(day, 10)} de cada mes a las ${pad2(hour)}:${pad2(minute)}`;
+};
+
+/*
+ * Cron con paso de minutos (asterisco-barra-N en el campo de
+ * minutos, resto en asterisco): cada N minutos.
+ */
+const describeIntervalCron = (expression) => {
+    const match = (expression ?? '').match(/^\*\/(\d{1,3})\s+\*\s+\*\s+\*\s+\*$/);
+
+    if (!match) {
+        return null;
+    }
+
+    return `cada ${parseInt(match[1], 10)} minutos`;
+};
+
+/*
  * Describe en español cualquier cron que haya quedado guardado
  * en trigger.config.cron_expression, sin importar si vino del
- * selector de días+hora o de una programación frecuente.
+ * selector de días+hora, de una programación frecuente, o fue
+ * escrito a mano. Si no reconoce el patrón, igual muestra la
+ * expresión tal cual -nunca deja al usuario sin ver qué horario
+ * quedó configurado-.
  */
 export const describeCustomSchedule = (expression) => {
+    if (!expression) {
+        return null;
+    }
+
     const parsedWeekly = parseWeeklyCron(expression);
 
     if (parsedWeekly) {
@@ -133,5 +190,11 @@ export const describeCustomSchedule = (expression) => {
         );
     }
 
-    return findSchedulePreset(expression)?.description ?? null;
+    return (
+        findSchedulePreset(expression)?.description ??
+        describeIntervalCron(expression) ??
+        describeDailyCron(expression) ??
+        describeMonthlyCron(expression) ??
+        `según esta programación: "${expression}"`
+    );
 };

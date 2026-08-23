@@ -10,15 +10,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
 
-/**
- * Adaptador para GitHub.
- *
- * Soporta:
- * - OAuth
- * - Disparadores mediante webhook
- * - Verificación de firma del webhook
- * - Acciones de GitHub
- */
+/** Adaptador para GitHub */
 class GitHubConnector implements
     ConnectorInterface,
     WebhookVerifiable,
@@ -205,6 +197,7 @@ class GitHubConnector implements
                         'label' => 'Repositorio (owner/repo)',
                         'type' => 'text',
                         'required' => true,
+                        'insertable_fields' => ['repository.full_name'],
                     ],
 
                     [
@@ -222,6 +215,45 @@ class GitHubConnector implements
                     ],
                 ],
             ],
+
+            [
+                'type' =>
+                    'assign_issue',
+
+                'label' =>
+                    'Asignar issue',
+
+                'description' =>
+                    'Asigna uno o varios usuarios a un issue existente de GitHub.',
+
+                'fields' => [
+                    [
+                        'name' => 'repo',
+                        'label' => 'Repositorio (owner/repo)',
+                        'type' => 'text',
+                        'required' => true,
+                        'insertable_fields' => ['repository.full_name'],
+                        'auto_fill' => true,
+                    ],
+
+                    [
+                        'name' => 'issue_number',
+                        'label' => 'Número de issue',
+                        'type' => 'text',
+                        'required' => true,
+                        'insertable_fields' => ['issue.number'],
+                        'auto_fill' => true,
+                    ],
+
+                    [
+                        'name' => 'assignees',
+                        'label' => 'Usuarios a asignar (usuarios de GitHub, separados por coma)',
+                        'type' => 'text',
+                        'required' => true,
+                        'insertable_fields' => [],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -234,12 +266,18 @@ class GitHubConnector implements
         array $input,
         Connection $connection
     ): array {
-        if ($type !== 'create_issue') {
-            throw new \InvalidArgumentException(
-                "GitHubConnector no soporta el tipo de acción [{$type}]."
-            );
-        }
+        return match ($type) {
+            'create_issue' => $this->createIssue($config, $connection),
+            'assign_issue' => $this->assignIssue($config, $connection),
 
+            default => throw new \InvalidArgumentException(
+                "GitHubConnector no soporta el tipo de acción [{$type}]."
+            ),
+        };
+    }
+
+    protected function createIssue(array $config, Connection $connection): array
+    {
         $url = sprintf(
             'https://api.github.com/repos/%s/issues',
             $config['repo']
@@ -264,6 +302,48 @@ class GitHubConnector implements
             'output' => [
                 'issue_number' =>
                     $response->json('number'),
+
+                'url' =>
+                    $response->json('html_url'),
+            ],
+        ];
+    }
+
+    /**
+     * "assignees" llega como texto separado por comas (usuarios de
+     * GitHub); GitHub ignora silenciosamente los que no tengan acceso
+     * al repo en vez de rechazar el pedido completo.
+     */
+    protected function assignIssue(array $config, Connection $connection): array
+    {
+        $url = sprintf(
+            'https://api.github.com/repos/%s/issues/%s/assignees',
+            $config['repo'],
+            $config['issue_number']
+        );
+
+        $assignees = collect(explode(',', $config['assignees']))
+            ->map(fn ($login) => trim($login))
+            ->filter()
+            ->values()
+            ->all();
+
+        $response = Http::withToken(
+            $connection->access_token
+        )
+            ->acceptJson()
+            ->post($url, [
+                'assignees' => $assignees,
+            ])
+            ->throw();
+
+        return [
+            'success' => true,
+
+            'output' => [
+                'assignees' => collect($response->json('assignees', []))
+                    ->pluck('login')
+                    ->all(),
 
                 'url' =>
                     $response->json('html_url'),

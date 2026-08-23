@@ -101,7 +101,7 @@ class GmailConnector implements ConnectorInterface, ActionExecutable
                 'label' => 'Enviar correo',
                 'description' => 'Envía un correo desde la cuenta de Gmail conectada.',
                 'fields' => [
-                    ['name' => 'to', 'label' => 'Destinatario', 'type' => 'text', 'required' => true],
+                    ['name' => 'to', 'label' => 'Destinatarios', 'type' => 'email_list', 'required' => true],
                     ['name' => 'subject', 'label' => 'Asunto', 'type' => 'text', 'required' => true],
                     ['name' => 'body', 'label' => 'Cuerpo del mensaje', 'type' => 'textarea', 'required' => true],
                 ],
@@ -110,8 +110,7 @@ class GmailConnector implements ConnectorInterface, ActionExecutable
     }
 
     /**
-     * A diferencia de Discord/Slack, aquí sí usamos el access_token propio de
-     * $connection: el scope gmail.send delegado por el usuario es justamente
+     * Aquí sí usamos el access_token propio de $connection: el scope gmail.send delegado por el usuario es justamente
      * para esto, no hace falta un bot de aplicación.
      */
     public function execute(string $type, array $config, array $input, Connection $connection): array
@@ -124,7 +123,7 @@ class GmailConnector implements ConnectorInterface, ActionExecutable
             $connection = $this->refreshToken($connection);
         }
 
-        $raw = $this->buildRawMessage($config['to'], $config['subject'], $config['body']);
+        $raw = $this->buildRawMessage($this->normalizeRecipients($config['to']), $config['subject'], $config['body']);
 
         $response = Http::withToken($connection->access_token)
             ->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', [
@@ -138,11 +137,32 @@ class GmailConnector implements ConnectorInterface, ActionExecutable
         ];
     }
 
+    /**
+     * El campo "to" lo guardamos como array), pero automatizaciones creadas antes de
+     * soportar varios destinatarios lo tienen como string simple.
+     */
+    protected function normalizeRecipients(array|string $to): string
+    {
+        $recipients = is_array($to) ? $to : [$to];
+
+        return collect($recipients)
+            ->map(fn ($email) => trim((string) $email))
+            ->filter()
+            ->implode(', ');
+    }
+
+    /**
+     * Agregamos Content-Transfer-Encoding explícito para no depender
+     * del 7bit por defecto con texto que tiene bytes 
+     */
     protected function buildRawMessage(string $to, string $subject, string $body): string
     {
+        $encodedSubject = mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n");
+
         $message = "To: {$to}\r\n"
-            ."Subject: {$subject}\r\n"
+            ."Subject: {$encodedSubject}\r\n"
             ."Content-Type: text/plain; charset=UTF-8\r\n"
+            ."Content-Transfer-Encoding: 8bit\r\n"
             ."\r\n"
             .$body;
 

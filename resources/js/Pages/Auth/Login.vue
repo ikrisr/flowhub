@@ -8,9 +8,6 @@ import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
-    canResetPassword: {
-        type: Boolean,
-    },
     status: {
         type: String,
     },
@@ -96,14 +93,6 @@ const submit = () => {
                     </div>
 
                     <div class="mt-4 flex items-center justify-end">
-                        <Link
-                            v-if="canResetPassword"
-                            :href="route('password.request')"
-                            class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                        >
-                            ¿Olvidaste tu contraseña?
-                        </Link>
-
                         <PrimaryButton
                             class="ms-4 login-btn"
                             :class="{ 'opacity-25': form.processing }"

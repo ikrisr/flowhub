@@ -2,15 +2,10 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DeleteUserForm from './ProfileOptions/DeleteUserForm.vue';
 import TwoFactorAuthenticationForm from './ProfileOptions/TwoFactorAuthenticationForm.vue';
-import UpdatePasswordForm from './ProfileOptions/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './ProfileOptions/UpdateProfileInformationForm.vue';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({
-    mustVerifyEmail: {
-        type: Boolean,
-    },
-
     status: {
         type: String,
     },
@@ -69,16 +64,9 @@ defineProps({
                     class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
                 >
                     <UpdateProfileInformationForm
-                        :must-verify-email="mustVerifyEmail"
                         :status="status"
                         class="max-w-xl"
                     />
-                </div>
-
-                <div
-                    class="bg-white p-4 shadow sm:rounded-lg sm:p-8"
-                >
-                    <UpdatePasswordForm class="max-w-xl" />
                 </div>
 
                 <div

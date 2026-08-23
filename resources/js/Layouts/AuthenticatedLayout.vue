@@ -59,28 +59,13 @@ const catalogMenuOpen = ref(false);
                     </div>
 
                     <div class="ml-auto flex shrink-0 items-center gap-2">
-                        <!-- Ayuda (solo visual) -->
-                        <button
-                            type="button"
-                            class="hidden items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 sm:inline-flex"
-                        >
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="M9.09 9a3 3 0 1 1 5.82 1c0 2-3 2-3 4M12 17h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"
-                                />
-                            </svg>
-                            Ayuda
-                        </button>
-
-                        <!-- Descubrir apps (solo visual) -->
-                        <button
-                            type="button"
+                        <!-- Descubrir apps -->
+                        <Link
+                            :href="route('connections.index')"
                             class="hidden rounded-md bg-fuchsia-50 px-3 py-2 text-sm font-medium text-fuchsia-700 hover:bg-fuchsia-100 sm:inline-flex"
                         >
                             Descubrir apps
-                        </button>
+                        </Link>
 
                         <!-- Perfil -->
                         <Dropdown align="right" width="48">

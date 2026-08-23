@@ -222,11 +222,7 @@ defineProps({
                                     class="flex items-start gap-4"
                                 >
                                     <!-- ICONO -->
-                                    <div
-                                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-xl font-bold text-[#581C87] shadow-sm"
-                                    >
-                                        C
-                                    </div>
+                                    <ProviderIcon provider="claude" size="lg" />
 
                                     <div>
                                         <div

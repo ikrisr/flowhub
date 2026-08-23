@@ -656,8 +656,8 @@ const formatJson = (value) => {
                                 Aplicación externa
                             </p>
 
-                            <p class="mt-1 text-sm text-gray-500">
-                                Compatible con MCP.
+                           <p class="mt-1 text-sm text-gray-500">
+                                Puede iniciarse desde Claude Desktop u otra aplicación conectada.
                             </p>
                         </div>
 

@@ -25,8 +25,8 @@ class TriggerCatalogController extends Controller
                 ],
                 [
                     'type' => 'mcp',
-                    'label' => 'Desde una app externa (MCP)',
-                    'description' => 'Se activa cuando otra herramienta o asistente compatible con MCP (Model Context Protocol) invoca el token único de la automatización a través del servidor MCP de FlowHub.',
+                    'label' => 'Desde una app externa',
+                    'description' => 'Inicia esta automatización cuando una aplicación conectada, como Claude Desktop, envía una solicitud a FlowHub.',
                 ],
             ],
         ]);

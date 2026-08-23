@@ -36,14 +36,14 @@ Route::post(
     WebhookController::class
 )->name('webhooks.receive');
 
-/*
-|--------------------------------------------------------------------------
-| Disparador MCP público
-|--------------------------------------------------------------------------
-|
-| Esta ruta recibe las llamadas realizadas por el servidor MCP.
-| Cada automatización MCP utiliza un token único.
-|
+/**
+*|--------------------------------------------------------------------------
+*| Integración con aplicaciones externas
+*|--------------------------------------------------------------------------
+*
+*| Estas rutas permiten que el servidor interno consulte y active
+*| automatizaciones del usuario autorizado.
+*|
 */
 Route::get(
     '/mcp/automations',
@@ -123,10 +123,10 @@ Route::middleware('auth')->group(function () {
         [TriggerCatalogController::class, 'index']
     )->name('catalog.triggers');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Conexiones
-    |--------------------------------------------------------------------------
+    /**
+        *--------------------------------------------------------------------------
+        *Conexiones
+        *--------------------------------------------------------------------------
     */
 
     Route::get(
@@ -134,6 +134,23 @@ Route::middleware('auth')->group(function () {
         [ConnectionController::class, 'index']
     )->name('connections.index');
 
+    /*
+ * Claude Desktop / aplicaciones externas
+ * Deben ir antes de la ruta genérica {connection}.
+ */
+    Route::post(
+        '/connections/mcp',
+        [McpConnectionController::class, 'store']
+    )->name('connections.mcp.store');
+
+    Route::delete(
+        '/connections/mcp',
+        [McpConnectionController::class, 'destroy']
+    )->name('connections.mcp.destroy');
+
+    /*
+ * Conexiones OAuth normales.
+ */
     Route::get(
         '/connections/{provider}/redirect',
         [ConnectionController::class, 'redirect']
@@ -147,17 +164,9 @@ Route::middleware('auth')->group(function () {
     Route::delete(
         '/connections/{connection}',
         [ConnectionController::class, 'destroy']
-    )->name('connections.destroy');
-
-    Route::post(
-        '/connections/mcp',
-        [McpConnectionController::class, 'store']
-    )->name('connections.mcp.store');
-
-    Route::delete(
-        '/connections/mcp',
-        [McpConnectionController::class, 'destroy']
-    )->name('connections.mcp.destroy');
+    )
+        ->whereNumber('connection')
+        ->name('connections.destroy');
 
     /*
     |--------------------------------------------------------------------------

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ExecuteAutomationJob;
 use App\Models\Execution;
 use App\Models\Trigger;
+use App\Models\User;
 use App\Services\Automations\ConditionEvaluator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,12 +16,7 @@ class McpTriggerController extends Controller
         Request $request,
         ConditionEvaluator $conditionEvaluator
     ): JsonResponse {
-        /*
-         * Verifica que la solicitud venga del servidor MCP
-         * autorizado de FlowHub.
-         */
         $configuredSecret = (string) config('mcp.secret');
-
         $receivedSecret = (string) $request->header(
             'X-FlowHub-MCP-Secret'
         );
@@ -34,17 +30,10 @@ class McpTriggerController extends Controller
             )
         ) {
             return response()->json([
-                'message' => 'Solicitud MCP no autorizada.',
+                'message' => 'Solicitud no autorizada.',
             ], 401);
         }
 
-        /*
-         * El servidor MCP también indica internamente
-         * a qué usuario de FlowHub pertenece la conexión.
-         *
-         * Este dato no lo escribe ni lo ve el usuario
-         * durante el uso normal.
-         */
         $userEmail = (string) $request->header(
             'X-FlowHub-MCP-User'
         );
@@ -52,32 +41,38 @@ class McpTriggerController extends Controller
         if ($userEmail === '') {
             return response()->json([
                 'message' =>
-                    'No se pudo identificar al usuario de FlowHub.',
+                    'No se pudo identificar la cuenta de FlowHub.',
             ], 401);
         }
 
-        /*
-         * Claude trabajará internamente con el ID de la
-         * automatización. Más adelante agregaremos una
-         * herramienta que permitirá buscar automatizaciones
-         * por nombre sin que el usuario tenga que conocer el ID.
-         */
+        $user = User::query()
+            ->where('email', $userEmail)
+            ->first();
+
+        if (
+            ! $user ||
+            ! $user->mcpConnections()
+                ->where('client', 'claude_desktop')
+                ->where('is_active', true)
+                ->exists()
+        ) {
+            return response()->json([
+                'message' =>
+                    'Claude Desktop no está conectado a esta cuenta de FlowHub.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'automation_id' => [
                 'required',
                 'integer',
             ],
-
             'payload' => [
                 'nullable',
                 'array',
             ],
         ]);
 
-        /*
-         * Busca la automatización únicamente dentro del
-         * espacio privado del usuario conectado.
-         */
         $trigger = Trigger::query()
             ->with('automation.conditions')
             ->where('type', 'mcp')
@@ -85,23 +80,16 @@ class McpTriggerController extends Controller
                 'automation',
                 function ($query) use (
                     $validated,
-                    $userEmail
+                    $user
                 ) {
                     $query
                         ->where(
                             'id',
                             $validated['automation_id']
                         )
-                        ->whereHas(
-                            'user',
-                            function ($userQuery) use (
-                                $userEmail
-                            ) {
-                                $userQuery->where(
-                                    'email',
-                                    $userEmail
-                                );
-                            }
+                        ->where(
+                            'user_id',
+                            $user->id
                         );
                 }
             )
@@ -123,9 +111,6 @@ class McpTriggerController extends Controller
 
         $input = $validated['payload'] ?? [];
 
-        /*
-         * Comprueba los filtros configurados.
-         */
         if (! $conditionEvaluator->passes(
             $trigger->automation->conditions,
             $input
@@ -140,16 +125,11 @@ class McpTriggerController extends Controller
             ], 200);
         }
 
-        /*
-         * Crea la ejecución.
-         */
         $execution = Execution::create([
             'automation_id' =>
                 $trigger->automation_id,
-
             'status' =>
                 Execution::STATUS_PENDING,
-
             'input' =>
                 $input,
         ]);
@@ -158,9 +138,6 @@ class McpTriggerController extends Controller
             'last_fired_at' => now(),
         ]);
 
-        /*
-         * Continúa de forma asíncrona mediante RabbitMQ.
-         */
         ExecuteAutomationJob::dispatch($execution)
             ->onConnection('rabbitmq')
             ->onQueue('automations');
@@ -168,10 +145,8 @@ class McpTriggerController extends Controller
         return response()->json([
             'message' =>
                 'Automatización iniciada correctamente.',
-
             'automation' =>
                 $trigger->automation->name,
-
             'execution_id' =>
                 $execution->id,
         ], 202);

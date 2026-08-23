@@ -111,7 +111,49 @@ const closeRecipeModal = () => {
                         </div>
                     </div>
                 </div>
+                <div class="mb-6">
+    <h3 class="mb-4 text-lg font-semibold text-[#0B1440]">
+        Aplicaciones externas
+    </h3>
 
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div
+            class="rounded-lg border border-purple-400 bg-white p-5 transition-transform duration-300 hover:scale-105 hover:shadow-md"
+        >
+            <div class="flex items-center gap-2 text-sm font-medium text-gray-600">
+                <span
+                    class="flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs text-white"
+                >
+                    ✦
+                </span>
+
+                CLAUDE DESKTOP
+            </div>
+
+            <p class="mt-3 font-semibold text-[#581C87]">
+                Iniciar automatizaciones
+            </p>
+
+            <p class="mt-1 text-sm text-gray-600">
+                Permite iniciar automatizaciones de FlowHub desde Claude Desktop.
+            </p>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+                <span
+                    class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                >
+                    Consultar automatizaciones
+                </span>
+
+                <span
+                    class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                >
+                    Iniciar por nombre
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6">
                         <div class="mb-6">

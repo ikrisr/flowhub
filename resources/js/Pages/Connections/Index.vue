@@ -250,35 +250,11 @@ defineProps({
                                             </span>
                                         </div>
 
-                                        <p
-                                            class="mt-1 text-sm text-gray-600"
-                                        >
-                                            Claude puede consultar y activar
-                                            automatizaciones creadas para
-                                            aplicaciones externas.
+                                        <p class="mt-1 text-sm text-gray-600">
+                                            Usá Claude para consultar e iniciar tus automatizaciones de FlowHub.
                                         </p>
 
-                                        <div
-                                            class="mt-3 flex flex-wrap gap-2"
-                                        >
-                                            <span
-                                                class="rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-600"
-                                            >
-                                                Consultar automatizaciones
-                                            </span>
-
-                                            <span
-                                                class="rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-600"
-                                            >
-                                                Activar por nombre
-                                            </span>
-
-                                            <span
-                                                class="rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-600"
-                                            >
-                                                Sin claves visibles
-                                            </span>
-                                        </div>
+                            
                                     </div>
                                 </div>
 
@@ -301,39 +277,6 @@ defineProps({
                                 >
                                     Desconectar
                                 </Link>
-                            </div>
-                        </div>
-
-                        <!-- INFORMACIÓN -->
-                        <div
-                            class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4"
-                        >
-                            <div
-                                class="flex items-start gap-3"
-                            >
-                                <div
-                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#581C87]"
-                                >
-                                    i
-                                </div>
-
-                                <div>
-                                    <p
-                                        class="text-sm font-medium text-gray-800"
-                                    >
-                                        ¿Cómo funciona?
-                                    </p>
-
-                                    <p
-                                        class="mt-1 text-sm text-gray-600"
-                                    >
-                                        Las credenciales y la comunicación
-                                        técnica se administran internamente.
-                                        En FlowHub solo necesitás crear una
-                                        automatización con la opción
-                                        <strong>Desde una app externa</strong>.
-                                    </p>
-                                </div>
                             </div>
                         </div>
                     </div>

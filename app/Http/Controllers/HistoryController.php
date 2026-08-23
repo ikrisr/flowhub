@@ -17,6 +17,7 @@ class HistoryController extends Controller
         'slack' => 'Slack',
         'gmail' => 'Gmail',
         'google_calendar' => 'Google Calendar',
+        'claude' => 'Claude',
     ];
 
     /**
@@ -40,7 +41,15 @@ class HistoryController extends Controller
                     fn ($automation) => $automation->where(function ($query) use ($provider) {
                         $query->whereHas(
                             'trigger',
-                            fn ($trigger) => $trigger->where('provider', $provider)
+                            /*
+                             * MCP (Claude Desktop) no tiene "provider" propio
+                             * en la base de datos -su columna queda null-,
+                             * así que lo identificamos por el tipo de
+                             * disparador en vez de por proveedor.
+                             */
+                            fn ($trigger) => $provider === 'claude'
+                                ? $trigger->where('type', 'mcp')
+                                : $trigger->where('provider', $provider)
                         )->orWhereHas(
                             'actions',
                             fn ($actions) => $actions->where('provider', $provider)
@@ -75,12 +84,23 @@ class HistoryController extends Controller
     {
         $automations = $request->user()
             ->automations()
-            ->with(['trigger:id,automation_id,provider', 'actions:id,automation_id,provider'])
+            ->with(['trigger:id,automation_id,type,provider', 'actions:id,automation_id,provider'])
             ->get();
 
         $providers = $automations
-            ->flatMap(fn ($automation) => collect([$automation->trigger?->provider])
-                ->merge($automation->actions->pluck('provider')))
+            ->flatMap(function ($automation) {
+                /*
+                 * Un disparador MCP no tiene proveedor propio en la base
+                 * de datos, pero para el usuario "la aplicación" que lo
+                 * inició es Claude Desktop (u otra herramienta MCP).
+                 */
+                $triggerProvider = $automation->trigger?->type === 'mcp'
+                    ? 'claude'
+                    : $automation->trigger?->provider;
+
+                return collect([$triggerProvider])
+                    ->merge($automation->actions->pluck('provider'));
+            })
             ->filter()
             ->unique()
             ->sort()

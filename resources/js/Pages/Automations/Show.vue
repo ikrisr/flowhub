@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { describeCustomSchedule } from '@/lib/schedulePresets';
 
 const props = defineProps({
     automation: {
@@ -74,6 +75,27 @@ const frequencyLabels = {
     daily: 'Todos los días',
     custom: 'Horario personalizado',
 };
+
+const customScheduleDescription = computed(() =>
+    describeCustomSchedule(
+        props.automation.trigger?.config?.cron_expression
+    )
+);
+
+/*
+ * Nombre exacto del checkbox de evento que GitHub muestra en su
+ * pantalla de "Which events would you like to trigger this webhook?"
+ * para cada tipo de evento que soporta GitHubConnector.
+ */
+const githubWebhookEventLabels = {
+    issue_opened: 'Issues',
+};
+
+const githubWebhookEventLabel = computed(() =>
+    githubWebhookEventLabels[
+        props.automation.trigger?.config?.event
+    ] ?? 'el evento que configuraste'
+);
 
 const providerLabel = (provider) =>
     providerLabels[provider] ?? provider;
@@ -425,6 +447,7 @@ const formatJson = (value) => {
                                         class="text-sm font-medium text-gray-700"
                                     >
                                         Dirección de conexión
+                                        <span class="font-normal text-gray-400">(Payload URL)</span>
                                     </p>
 
                                     <div
@@ -475,6 +498,7 @@ const formatJson = (value) => {
                                             class="mt-5 text-sm font-medium text-gray-700"
                                         >
                                             Clave de seguridad
+                                            <span class="font-normal text-gray-400">(Secret)</span>
                                         </p>
 
                                         <div
@@ -525,6 +549,51 @@ const formatJson = (value) => {
                                             compruebe que el evento realmente
                                             viene de la aplicación configurada.
                                         </p>
+
+                                        <!-- INSTRUCCIONES PARA ACTIVAR EL WEBHOOK -->
+                                        <div
+                                            v-if="automation.trigger.provider === 'github'"
+                                            class="mt-5 rounded-lg border border-purple-100 bg-white p-4"
+                                        >
+                                            <p class="text-sm font-semibold text-gray-800">
+                                                Cómo activarlo en GitHub
+                                            </p>
+
+                                            <ol class="mt-2 list-decimal space-y-1.5 pl-4 text-sm text-gray-600">
+                                                <li>
+                                                    En tu repositorio de GitHub, andá a
+                                                    <strong>Settings → Webhooks → Add webhook</strong>.
+                                                </li>
+
+                                                <li>
+                                                    En <strong>Payload URL</strong>, pegá la dirección
+                                                    de conexión de arriba.
+                                                </li>
+
+                                                <li>
+                                                    <strong>Content type</strong> tiene que quedar en
+                                                    <code class="rounded bg-gray-100 px-1 py-0.5">application/json</code>
+                                                    (no el de formulario, o FlowHub no va a poder leer los datos del issue).
+                                                </li>
+
+                                                <li>
+                                                    En <strong>Secret</strong>, pegá la clave de
+                                                    seguridad de arriba.
+                                                </li>
+
+                                                <li>
+                                                    En "Which events would you like to trigger this
+                                                    webhook?", elegí <strong>Let me select individual
+                                                    events</strong> y marcá solamente
+                                                    <strong>{{ githubWebhookEventLabel }}</strong>.
+                                                </li>
+
+                                                <li>
+                                                    Dejá tildado <strong>Active</strong> y guardá con
+                                                    <strong>Add webhook</strong>.
+                                                </li>
+                                            </ol>
+                                        </div>
                                     </template>
                                 </div>
                             </details>
@@ -569,22 +638,11 @@ const formatJson = (value) => {
                         </p>
 
                         <p
-                            v-if="
-                                automation.trigger.config
-                                    ?.cron_expression
-                            "
+                            v-if="customScheduleDescription"
                             class="mt-2 text-sm text-gray-600"
                         >
-                            Programación:
-                            <code
-                                class="rounded bg-white px-2 py-1 text-xs"
-                            >
-                                {{
-                                    automation.trigger
-                                        .config
-                                        .cron_expression
-                                }}
-                            </code>
+                            Se ejecutará
+                            <strong>{{ customScheduleDescription }}</strong>.
                         </p>
                     </div>
 

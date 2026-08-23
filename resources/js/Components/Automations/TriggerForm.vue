@@ -1,5 +1,13 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import {
+    WEEKDAYS,
+    CUSTOM_SCHEDULE_PRESETS,
+    buildWeeklyCron,
+    parseWeeklyCron,
+    describeWeeklySchedule,
+    findSchedulePreset,
+} from '@/lib/schedulePresets';
 
 const props = defineProps({
     trigger: {
@@ -53,6 +61,109 @@ const selectedEvent = computed(() =>
 
 const selectTriggerType = (type) => {
     props.trigger.type = type;
+};
+
+/*
+ * ===========================================================
+ * Horario personalizado (custom): tiene dos modos.
+ *
+ * - "weekly" (por defecto): selector de días + hora.
+ * - "advanced": una lista de programaciones frecuentes ya
+ *   armadas (sin escribir cron a mano).
+ *
+ * En ambos casos seguimos guardando trigger.config.cron_
+ * expression como texto cron por dentro (ver lib/schedule
+ * Presets.js), que es lo que ya sabe leer el backend, pero el
+ * usuario nunca lo escribe.
+ * ===========================================================
+ */
+
+const customMode = ref('weekly');
+const selectedDays = ref([1]);
+const weeklyTime = ref('08:00');
+
+const toggleWeekday = (value) => {
+    selectedDays.value = selectedDays.value.includes(value)
+        ? selectedDays.value.filter((day) => day !== value)
+        : [...selectedDays.value, value];
+};
+
+const weeklyDescription = computed(() =>
+    describeWeeklySchedule(selectedDays.value, weeklyTime.value)
+);
+
+const selectedPreset = computed(() =>
+    findSchedulePreset(props.trigger.config?.cron_expression)
+);
+
+const selectPreset = (key) => {
+    const preset = CUSTOM_SCHEDULE_PRESETS.find(
+        (item) => item.key === key
+    );
+
+    if (preset) {
+        props.trigger.config.cron_expression = preset.cron;
+    }
+};
+
+const customDescription = computed(() =>
+    customMode.value === 'weekly'
+        ? weeklyDescription.value
+        : (selectedPreset.value?.description ?? null)
+);
+
+const switchCustomMode = (mode) => {
+    customMode.value = mode;
+
+    if (mode === 'weekly') {
+        props.trigger.config.cron_expression = buildWeeklyCron(
+            selectedDays.value,
+            weeklyTime.value
+        );
+    }
+
+    if (mode === 'advanced' && !selectedPreset.value) {
+        props.trigger.config.cron_expression =
+            CUSTOM_SCHEDULE_PRESETS[0].cron;
+    }
+};
+
+watch([selectedDays, weeklyTime], () => {
+    if (customMode.value !== 'weekly') {
+        return;
+    }
+
+    props.trigger.config.cron_expression = buildWeeklyCron(
+        selectedDays.value,
+        weeklyTime.value
+    );
+});
+
+const initCustomSchedule = () => {
+    const expression = props.trigger.config.cron_expression || '';
+    const parsedWeekly = parseWeeklyCron(expression);
+
+    if (parsedWeekly) {
+        customMode.value = 'weekly';
+        selectedDays.value = parsedWeekly.days;
+        weeklyTime.value = parsedWeekly.time;
+
+        return;
+    }
+
+    if (findSchedulePreset(expression)) {
+        customMode.value = 'advanced';
+
+        return;
+    }
+
+    customMode.value = 'weekly';
+    selectedDays.value = [1];
+    weeklyTime.value = '08:00';
+    props.trigger.config.cron_expression = buildWeeklyCron(
+        selectedDays.value,
+        weeklyTime.value
+    );
 };
 
 watch(
@@ -170,8 +281,10 @@ watch(
 
         if (frequency === 'custom') {
             props.trigger.config.time = '';
+            initCustomSchedule();
         }
-    }
+    },
+    { immediate: true }
 );
 </script>
 
@@ -516,28 +629,109 @@ watch(
                 v-if="trigger.config.frequency === 'custom'"
                 class="mt-4"
             >
-                <label
-                    for="cron_expression"
-                    class="block text-sm font-medium text-gray-700"
-                >
-                    Horario personalizado
-                </label>
+                <!-- SELECTOR DE MODO -->
+                <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1">
+                    <button
+                        type="button"
+                        class="rounded-md px-3 py-1.5 text-sm font-medium transition"
+                        :class="
+                            customMode === 'weekly'
+                                ? 'bg-purple-100 text-[#581C87]'
+                                : 'text-gray-500 hover:text-gray-700'
+                        "
+                        @click="switchCustomMode('weekly')"
+                    >
+                        Días y hora
+                    </button>
 
-                <input
-                    id="cron_expression"
-                    v-model="trigger.config.cron_expression"
-                    type="text"
-                    class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm"
-                    placeholder="Ejemplo: 0 8 * * *"
-                />
+                    <button
+                        type="button"
+                        class="rounded-md px-3 py-1.5 text-sm font-medium transition"
+                        :class="
+                            customMode === 'advanced'
+                                ? 'bg-purple-100 text-[#581C87]'
+                                : 'text-gray-500 hover:text-gray-700'
+                        "
+                        @click="switchCustomMode('advanced')"
+                    >
+                        Avanzado
+                    </button>
+                </div>
 
-                <p class="mt-1 text-sm text-gray-500">
-                    Esta opción permite configurar una programación más específica.
-                </p>
+                <!-- MODO: DÍAS Y HORA -->
+                <div v-if="customMode === 'weekly'" class="mt-4">
+                    <p class="text-sm font-medium text-gray-700">
+                        ¿Qué días?
+                    </p>
+
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button
+                            v-for="day in WEEKDAYS"
+                            :key="day.value"
+                            type="button"
+                            class="h-10 w-12 rounded-lg border text-sm font-semibold transition"
+                            :class="
+                                selectedDays.includes(day.value)
+                                    ? 'border-purple-500 bg-purple-100 text-[#581C87]'
+                                    : 'border-gray-200 bg-white text-gray-500 hover:border-purple-300'
+                            "
+                            @click="toggleWeekday(day.value)"
+                        >
+                            {{ day.label }}
+                        </button>
+                    </div>
+
+                    <p
+                        v-if="selectedDays.length === 0"
+                        class="mt-2 text-sm text-red-600"
+                    >
+                        Elegí al menos un día.
+                    </p>
+
+                    <div class="mt-4">
+                        <label
+                            for="weekly_time"
+                            class="block text-sm font-medium text-gray-700"
+                        >
+                            Hora
+                        </label>
+
+                        <input
+                            id="weekly_time"
+                            v-model="weeklyTime"
+                            type="time"
+                            class="mt-1 block w-full rounded-md border-gray-300 bg-white shadow-sm md:w-48"
+                        />
+                    </div>
+                </div>
+
+                <!-- MODO: AVANZADO -->
+                <div v-else class="mt-4">
+                    <p class="text-sm font-medium text-gray-700">
+                        Programaciones frecuentes
+                    </p>
+
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        <button
+                            v-for="preset in CUSTOM_SCHEDULE_PRESETS"
+                            :key="preset.key"
+                            type="button"
+                            class="rounded-lg border px-4 py-2.5 text-left text-sm font-medium transition"
+                            :class="
+                                selectedPreset?.key === preset.key
+                                    ? 'border-purple-500 bg-purple-100 text-[#581C87]'
+                                    : 'border-gray-200 bg-white text-gray-600 hover:border-purple-300 hover:bg-purple-50'
+                            "
+                            @click="selectPreset(preset.key)"
+                        >
+                            {{ preset.label }}
+                        </button>
+                    </div>
+                </div>
 
                 <p
                     v-if="errors['trigger.config.cron_expression']"
-                    class="mt-1 text-sm text-red-600"
+                    class="mt-2 text-sm text-red-600"
                 >
                     {{
                         errors[
@@ -545,6 +739,17 @@ watch(
                         ]
                     }}
                 </p>
+
+                <!-- VISTA PREVIA -->
+                <div
+                    v-if="customDescription"
+                    class="mt-4 rounded-lg border border-purple-100 bg-white p-4"
+                >
+                    <p class="text-sm text-gray-600">
+                        <span class="font-semibold text-[#581C87]">Se ejecutará</span>
+                        {{ customDescription }}.
+                    </p>
+                </div>
             </div>
         </div>
 

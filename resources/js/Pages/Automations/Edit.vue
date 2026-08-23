@@ -4,6 +4,7 @@ import TriggerForm from '@/Components/Automations/TriggerForm.vue';
 import ConditionsForm from '@/Components/Automations/ConditionsForm.vue';
 import ActionsForm from '@/Components/Automations/ActionsForm.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { scrollToFirstError } from '@/lib/formErrorScroll';
 
 const props = defineProps({
     automation: {
@@ -75,10 +76,7 @@ const submit = () => {
         preserveScroll: true,
 
         onError: (errors) => {
-            console.error(
-                'Errores al actualizar:',
-                errors
-            );
+            scrollToFirstError(errors);
         },
     });
 };
@@ -167,6 +165,7 @@ const submit = () => {
                     <!-- ======================================= -->
 
                     <div
+                        id="section-basic"
                         class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
                     >
                         <div class="p-6">
@@ -300,23 +299,30 @@ const submit = () => {
                         class="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
                     >
                         <div class="p-6">
-                            <TriggerForm
-                                :trigger="form.trigger"
-                                :trigger-catalog="triggerCatalog"
-                                :errors="form.errors"
-                            />
+                            <div id="section-trigger">
+                                <TriggerForm
+                                    :trigger="form.trigger"
+                                    :trigger-catalog="triggerCatalog"
+                                    :errors="form.errors"
+                                />
+                            </div>
 
-                            <ConditionsForm
-                                :conditions="form.conditions"
-                                :trigger="form.trigger"
-                                :errors="form.errors"
-                            />
+                            <div id="section-conditions">
+                                <ConditionsForm
+                                    :conditions="form.conditions"
+                                    :trigger="form.trigger"
+                                    :errors="form.errors"
+                                />
+                            </div>
 
-                            <ActionsForm
-                                :actions="form.actions"
-                                :action-catalog="actionCatalog"
-                                :errors="form.errors"
-                            />
+                            <div id="section-actions">
+                                <ActionsForm
+                                    :actions="form.actions"
+                                    :action-catalog="actionCatalog"
+                                    :trigger="form.trigger"
+                                    :errors="form.errors"
+                                />
+                            </div>
                         </div>
                     </div>
 

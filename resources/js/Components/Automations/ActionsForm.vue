@@ -1,4 +1,7 @@
 <script setup>
+import { computed } from 'vue';
+import { availableTriggerFields } from '@/lib/triggerFields';
+
 const props = defineProps({
     actions: {
         type: Array,
@@ -10,11 +13,68 @@ const props = defineProps({
         required: true,
     },
 
+    trigger: {
+        type: Object,
+        default: () => ({}),
+    },
+
     errors: {
         type: Object,
         default: () => ({}),
     },
 });
+
+const availableFields = computed(() =>
+    availableTriggerFields(props.trigger)
+);
+
+/*
+ * Marcador {{trigger.campo}} que TemplateResolver reemplaza por el
+ * valor real del disparador al ejecutar la automatización. El usuario
+ * nunca lo ve ni lo escribe: en el textarea se muestra como
+ * [Repositorio], y solo por dentro (lo que viaja a config y al
+ * backend) queda como {{trigger.repository.full_name}}.
+ */
+const rawToken = (triggerField) => `{{trigger.${triggerField.value}}}`;
+const friendlyToken = (triggerField) => `[${triggerField.label}]`;
+
+const toFriendlyText = (value, fields) =>
+    fields.reduce(
+        (text, field) =>
+            text.split(rawToken(field)).join(friendlyToken(field)),
+        value ?? ''
+    );
+
+const toRawText = (value, fields) =>
+    fields.reduce(
+        (text, field) =>
+            text.split(friendlyToken(field)).join(rawToken(field)),
+        value ?? ''
+    );
+
+const hasToken = (action, actionField, triggerField) =>
+    (action.config[actionField.name] ?? '').includes(
+        rawToken(triggerField)
+    );
+
+const toggleToken = (action, actionField, triggerField, checked) => {
+    const current = action.config[actionField.name] ?? '';
+    const token = rawToken(triggerField);
+
+    if (checked) {
+        action.config[actionField.name] = current
+            ? `${current} ${token}`
+            : token;
+
+        return;
+    }
+
+    action.config[actionField.name] = current
+        .split(token)
+        .join('')
+        .replace(/ {2,}/g, ' ')
+        .trim();
+};
 
 const providerLabels = {
     github: 'GitHub',
@@ -272,11 +332,21 @@ const resetConfig = (action) => {
 
                             <textarea
                                 v-if="field.type === 'textarea'"
-                                v-model="
-                                    action.config[field.name]
+                                :value="
+                                    toFriendlyText(
+                                        action.config[field.name],
+                                        availableFields
+                                    )
                                 "
                                 rows="3"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                                @input="
+                                    action.config[field.name] =
+                                        toRawText(
+                                            $event.target.value,
+                                            availableFields
+                                        )
+                                "
                             ></textarea>
 
                             <input
@@ -291,6 +361,48 @@ const resetConfig = (action) => {
                                 "
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                             />
+
+                            <!-- INSERTAR DATOS DEL DISPARADOR -->
+                            <div
+                                v-if="
+                                    availableFields.length > 0 &&
+                                    field.type === 'textarea'
+                                "
+                                class="mt-2 rounded-lg border border-gray-100 bg-gray-50 p-3"
+                            >
+                                <p class="text-xs font-medium text-gray-600">
+                                    Agregar datos del disparador
+                                </p>
+
+                                <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5">
+                                    <label
+                                        v-for="triggerField in availableFields"
+                                        :key="triggerField.value"
+                                        class="flex items-center gap-1.5 text-xs text-gray-600"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            class="rounded border-gray-300 text-[#581C87] shadow-sm focus:ring-[#581C87]"
+                                            :checked="
+                                                hasToken(
+                                                    action,
+                                                    field,
+                                                    triggerField
+                                                )
+                                            "
+                                            @change="
+                                                toggleToken(
+                                                    action,
+                                                    field,
+                                                    triggerField,
+                                                    $event.target.checked
+                                                )
+                                            "
+                                        />
+                                        {{ triggerField.label }}
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

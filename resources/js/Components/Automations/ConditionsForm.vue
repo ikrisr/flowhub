@@ -1,5 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue';
+import { availableTriggerFields } from '@/lib/triggerFields';
 
 const props = defineProps({
     conditions: {
@@ -17,28 +18,6 @@ const props = defineProps({
         default: () => ({}),
     },
 });
-
-/*
- * Datos conocidos cuando el inicio proviene de GitHub.
- */
-const githubFields = [
-    {
-        value: 'issue.title',
-        label: 'Título del issue',
-    },
-    {
-        value: 'issue.body',
-        label: 'Descripción del issue',
-    },
-    {
-        value: 'sender.login',
-        label: 'Usuario que abrió el issue',
-    },
-    {
-        value: 'repository.full_name',
-        label: 'Repositorio',
-    },
-];
 
 /*
  * Comparaciones disponibles.
@@ -92,16 +71,9 @@ const operators = [
     },
 ];
 
-const availableFields = computed(() => {
-    if (
-        props.trigger.type === 'webhook' &&
-        props.trigger.provider === 'github'
-    ) {
-        return githubFields;
-    }
-
-    return [];
-});
+const availableFields = computed(() =>
+    availableTriggerFields(props.trigger)
+);
 
 const isMcp = computed(() => {
     return props.trigger.type === 'mcp';

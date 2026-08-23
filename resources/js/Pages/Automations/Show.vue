@@ -432,8 +432,202 @@ const formatJson = (value) => {
                                     )
                                 }}
                             </p>
+                        </div>
 
-                            <details class="mt-5">
+                        <!-- INSTRUCCIONES DESTACADAS PARA ACTIVAR EL WEBHOOK -->
+                        <div
+                            v-if="automation.trigger.provider === 'github'"
+                            class="mt-5 rounded-2xl border-2 border-[#581C87] bg-purple-50 p-5 shadow-sm"
+                        >
+                            <div class="flex items-center gap-3">
+                                <span
+                                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-lg"
+                                >
+                                    🔗
+                                </span>
+
+                                <div>
+                                    <p class="text-base font-bold text-[#581C87]">
+                                        Activá el webhook en GitHub
+                                    </p>
+
+                                    <p class="text-xs text-gray-600">
+                                        FlowHub no va a recibir nada hasta que completes estos
+                                        pasos en tu repositorio.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <ol class="mt-5 space-y-4">
+                                <li class="flex gap-3">
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        1
+                                    </span>
+
+                                    <p class="text-sm text-gray-700">
+                                        En tu repositorio de GitHub, andá a
+                                        <strong>Settings → Webhooks → Add webhook</strong>.
+                                    </p>
+                                </li>
+
+                                <li class="flex gap-3">
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        2
+                                    </span>
+
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-700">
+                                            Pegá esto en <strong>Payload URL</strong>:
+                                        </p>
+
+                                        <div class="mt-2 flex items-start gap-2">
+                                            <code
+                                                class="block flex-1 break-all rounded-lg border border-purple-100 bg-white p-3 text-sm text-gray-700"
+                                            >
+                                                {{ webhookBaseUrl }}/webhook/{{
+                                                    automation.trigger.provider
+                                                }}/{{
+                                                    automation.trigger
+                                                        .webhook_token
+                                                }}
+                                            </code>
+
+                                            <button
+                                                type="button"
+                                                class="shrink-0 rounded-lg border border-[#581C87] bg-white px-3 py-2 text-sm font-semibold text-[#581C87] hover:bg-purple-100"
+                                                @click="
+                                                    copyToClipboard(
+                                                        `${webhookBaseUrl}/webhook/${automation.trigger.provider}/${automation.trigger.webhook_token}`,
+                                                        'url'
+                                                    )
+                                                "
+                                            >
+                                                Copiar
+                                            </button>
+                                        </div>
+
+                                        <p
+                                            v-if="copiedField === 'url'"
+                                            class="mt-1 text-xs font-medium text-green-600"
+                                        >
+                                            Copiado.
+                                        </p>
+                                    </div>
+                                </li>
+
+                                <li class="flex gap-3">
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        3
+                                    </span>
+
+                                    <p class="text-sm text-gray-700">
+                                        <strong>Content type</strong> tiene que quedar en
+                                        <code class="rounded bg-white px-1 py-0.5">application/json</code>
+                                        (no el de formulario, o FlowHub no va a poder leer los
+                                        datos del issue).
+                                    </p>
+                                </li>
+
+                                <li
+                                    v-if="automation.trigger.config?.webhook_secret"
+                                    class="flex gap-3"
+                                >
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        4
+                                    </span>
+
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-700">
+                                            Pegá esto en <strong>Secret</strong>:
+                                        </p>
+
+                                        <div class="mt-2 flex items-start gap-2">
+                                            <code
+                                                class="block flex-1 break-all rounded-lg border border-purple-100 bg-white p-3 text-sm text-gray-700"
+                                            >
+                                                {{
+                                                    automation
+                                                        .trigger
+                                                        .config
+                                                        .webhook_secret
+                                                }}
+                                            </code>
+
+                                            <button
+                                                type="button"
+                                                class="shrink-0 rounded-lg border border-[#581C87] bg-white px-3 py-2 text-sm font-semibold text-[#581C87] hover:bg-purple-100"
+                                                @click="
+                                                    copyToClipboard(
+                                                        automation
+                                                            .trigger
+                                                            .config
+                                                            .webhook_secret,
+                                                        'secret'
+                                                    )
+                                                "
+                                            >
+                                                Copiar
+                                            </button>
+                                        </div>
+
+                                        <p
+                                            v-if="copiedField === 'secret'"
+                                            class="mt-1 text-xs font-medium text-green-600"
+                                        >
+                                            Copiado.
+                                        </p>
+
+                                        <p class="mt-1 text-xs text-gray-500">
+                                            Esta clave permite que FlowHub compruebe que el
+                                            evento realmente viene de la aplicación configurada.
+                                        </p>
+                                    </div>
+                                </li>
+
+                                <li class="flex gap-3">
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        5
+                                    </span>
+
+                                    <p class="text-sm text-gray-700">
+                                        En "Which events would you like to trigger this
+                                        webhook?", elegí <strong>Let me select individual
+                                        events</strong> y marcá solamente
+                                        <strong>{{ githubWebhookEventLabel }}</strong>.
+                                    </p>
+                                </li>
+
+                                <li class="flex gap-3">
+                                    <span
+                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#581C87] text-xs font-bold text-white"
+                                    >
+                                        6
+                                    </span>
+
+                                    <p class="text-sm text-gray-700">
+                                        Dejá tildado <strong>Active</strong> y guardá con
+                                        <strong>Add webhook</strong>.
+                                    </p>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <!-- FALLBACK GENÉRICO PARA PROVEEDORES SIN INSTRUCCIONES A MEDIDA -->
+                        <div
+                            v-else
+                            class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-5"
+                        >
+                            <details>
                                 <summary
                                     class="cursor-pointer text-sm font-semibold text-[#581C87]"
                                 >
@@ -549,51 +743,6 @@ const formatJson = (value) => {
                                             compruebe que el evento realmente
                                             viene de la aplicación configurada.
                                         </p>
-
-                                        <!-- INSTRUCCIONES PARA ACTIVAR EL WEBHOOK -->
-                                        <div
-                                            v-if="automation.trigger.provider === 'github'"
-                                            class="mt-5 rounded-lg border border-purple-100 bg-white p-4"
-                                        >
-                                            <p class="text-sm font-semibold text-gray-800">
-                                                Cómo activarlo en GitHub
-                                            </p>
-
-                                            <ol class="mt-2 list-decimal space-y-1.5 pl-4 text-sm text-gray-600">
-                                                <li>
-                                                    En tu repositorio de GitHub, andá a
-                                                    <strong>Settings → Webhooks → Add webhook</strong>.
-                                                </li>
-
-                                                <li>
-                                                    En <strong>Payload URL</strong>, pegá la dirección
-                                                    de conexión de arriba.
-                                                </li>
-
-                                                <li>
-                                                    <strong>Content type</strong> tiene que quedar en
-                                                    <code class="rounded bg-gray-100 px-1 py-0.5">application/json</code>
-                                                    (no el de formulario, o FlowHub no va a poder leer los datos del issue).
-                                                </li>
-
-                                                <li>
-                                                    En <strong>Secret</strong>, pegá la clave de
-                                                    seguridad de arriba.
-                                                </li>
-
-                                                <li>
-                                                    En "Which events would you like to trigger this
-                                                    webhook?", elegí <strong>Let me select individual
-                                                    events</strong> y marcá solamente
-                                                    <strong>{{ githubWebhookEventLabel }}</strong>.
-                                                </li>
-
-                                                <li>
-                                                    Dejá tildado <strong>Active</strong> y guardá con
-                                                    <strong>Add webhook</strong>.
-                                                </li>
-                                            </ol>
-                                        </div>
                                     </template>
                                 </div>
                             </details>
@@ -918,7 +1067,11 @@ const formatJson = (value) => {
                                     <dd
                                         class="break-words text-gray-700"
                                     >
-                                        {{ value }}
+                                        {{
+                                            Array.isArray(value)
+                                                ? value.join(', ')
+                                                : value
+                                        }}
                                     </dd>
                                 </div>
                             </dl>

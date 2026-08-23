@@ -43,10 +43,34 @@ const recipes = [
     {
         id: 'github-issue-to-slack',
         title: 'Avisar en Slack cuando se abre un issue',
-        description: 'Cada vez que se crea un issue nuevo en el repositorio que elijas, FlowHub te manda un mensaje a Slack con el título y el link.',
+        description: 'Cada vez que se crea un issue nuevo en el repositorio que elijas, FlowHub te manda un mensaje a Slack con el título.',
         trigger: { provider: 'github', label: 'Se abre un issue' },
-        action: { provider: 'slack', label: 'Enviar mensaje' },
-        previewMessage: 'Nuevo issue en flowhub/flowhub: Arreglar el botón de guardar — https://github.com/flowhub/flowhub/issues/42',
+        actions: [
+            { provider: 'slack', label: 'Enviar mensaje' },
+        ],
+        previewProvider: 'slack',
+        previewMessage: 'Nuevo issue en flowhub/flowhub: Arreglar el botón de guardar',
+    },
+    {
+        id: 'github-issue-assign-and-notify',
+        title: 'Asignar un issue a tu colaborador y avisarle',
+        description: 'Cuando se abre un issue nuevo en GitHub, FlowHub se lo asigna automáticamente a la persona que elijas y le manda un correo avisándole.',
+        trigger: { provider: 'github', label: 'Se abre un issue' },
+        actions: [
+            { provider: 'github', label: 'Asignar issue' },
+            { provider: 'gmail', label: 'Enviar correo' },
+        ],
+    },
+    {
+        id: 'github-issue-to-discord',
+        title: 'Avisa a tu grupo de Discord cuando se abre un issue nuevo',
+        description: 'Cada vez que se crea un issue nuevo en el repositorio que elijas, FlowHub le manda un mensaje al canal de Discord de tu equipo con el título.',
+        trigger: { provider: 'github', label: 'Se abre un issue' },
+        actions: [
+            { provider: 'discord', label: 'Enviar mensaje' },
+        ],
+        previewProvider: 'discord',
+        previewMessage: 'Nuevo issue en flowhub/flowhub: Arreglar el botón de guardar',
     },
 ];
 
@@ -93,12 +117,15 @@ const closeRecipeModal = () => {
                                 class="rounded-lg border border-purple-400 bg-gradient-to-br from-purple-50 to-white p-5 text-left transition-transform duration-300 hover:scale-105 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
                                 @click="openRecipe(recipe)"
                             >
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <ProviderIcon :provider="recipe.trigger.provider" size="sm" />
-                                    <svg class="h-4 w-4 shrink-0 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                    </svg>
-                                    <ProviderIcon :provider="recipe.action.provider" size="sm" />
+
+                                    <template v-for="action in recipe.actions" :key="action.provider + action.label">
+                                        <svg class="h-4 w-4 shrink-0 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                        </svg>
+                                        <ProviderIcon :provider="action.provider" size="sm" />
+                                    </template>
                                 </div>
 
                                 <p class="mt-3 font-semibold text-[#581C87]">
@@ -111,49 +138,51 @@ const closeRecipeModal = () => {
                         </div>
                     </div>
                 </div>
-                <div class="mb-6">
-    <h3 class="mb-4 text-lg font-semibold text-[#0B1440]">
-        Aplicaciones externas
-    </h3>
+                <div class="mb-6 overflow-hidden bg-white shadow-sm sm:rounded-lg">
+                    <div class="p-6">
+                        <h3 class="mb-4 text-lg font-semibold text-[#0B1440]">
+                            Aplicaciones externas
+                        </h3>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div
-            class="rounded-lg border border-purple-400 bg-white p-5 transition-transform duration-300 hover:scale-105 hover:shadow-md"
-        >
-            <div class="flex items-center gap-2 text-sm font-medium text-gray-600">
-                <span
-                    class="flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs text-white"
-                >
-                    ✦
-                </span>
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div
+                                class="rounded-lg border border-purple-400 bg-white p-5 transition-transform duration-300 hover:scale-105 hover:shadow-md"
+                            >
+                                <div class="flex items-center gap-2 text-sm font-medium text-gray-600">
+                                    <span
+                                        class="flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs text-white"
+                                    >
+                                        ✦
+                                    </span>
 
-                CLAUDE DESKTOP
-            </div>
+                                    CLAUDE DESKTOP
+                                </div>
 
-            <p class="mt-3 font-semibold text-[#581C87]">
-                Iniciar automatizaciones
-            </p>
+                                <p class="mt-3 font-semibold text-[#581C87]">
+                                    Iniciar automatizaciones
+                                </p>
 
-            <p class="mt-1 text-sm text-gray-600">
-                Permite iniciar automatizaciones de FlowHub desde Claude Desktop.
-            </p>
+                                <p class="mt-1 text-sm text-gray-600">
+                                    Permite iniciar automatizaciones de FlowHub desde Claude Desktop.
+                                </p>
 
-            <div class="mt-3 flex flex-wrap gap-2">
-                <span
-                    class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
-                >
-                    Consultar automatizaciones
-                </span>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <span
+                                        class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                                    >
+                                        Consultar automatizaciones
+                                    </span>
 
-                <span
-                    class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
-                >
-                    Iniciar por nombre
-                </span>
-            </div>
-        </div>
-    </div>
-</div>
+                                    <span
+                                        class="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                                    >
+                                        Iniciar por nombre
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6">
                         <div class="mb-6">
@@ -313,12 +342,15 @@ const closeRecipeModal = () => {
                     </svg>
                 </button>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <ProviderIcon :provider="selectedRecipe.trigger.provider" size="lg" />
-                    <svg class="h-4 w-4 shrink-0 text-purple-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
-                    <ProviderIcon :provider="selectedRecipe.action.provider" size="lg" />
+
+                    <template v-for="action in selectedRecipe.actions" :key="action.provider + action.label">
+                        <svg class="h-4 w-4 shrink-0 text-purple-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                        </svg>
+                        <ProviderIcon :provider="action.provider" size="lg" />
+                    </template>
                 </div>
 
                 <h2 class="mt-3 text-xl font-bold text-[#0B1440]">
@@ -329,7 +361,7 @@ const closeRecipeModal = () => {
                     {{ selectedRecipe.description }}
                 </p>
 
-                <div class="mt-5 flex items-center justify-between gap-1 rounded-lg bg-purple-50 px-3 py-4">
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-1 rounded-lg bg-purple-50 px-3 py-4">
                     <div class="flex flex-col items-center gap-1.5">
                         <ProviderIcon :provider="selectedRecipe.trigger.provider" size="md" class="ring-2 ring-white" />
                         <span class="max-w-[7rem] text-center text-[11px] font-medium text-gray-500">
@@ -337,25 +369,27 @@ const closeRecipeModal = () => {
                         </span>
                     </div>
 
-                    <svg class="h-4 w-4 shrink-0 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
+                    <template v-for="action in selectedRecipe.actions" :key="action.provider + action.label">
+                        <svg class="h-4 w-4 shrink-0 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                        </svg>
 
-                    <div class="flex flex-col items-center gap-1.5">
-                        <ProviderIcon :provider="selectedRecipe.action.provider" size="md" class="ring-2 ring-white" />
-                        <span class="max-w-[7rem] text-center text-[11px] font-semibold text-[#581C87]">
-                            {{ selectedRecipe.action.label }}
-                        </span>
-                    </div>
+                        <div class="flex flex-col items-center gap-1.5">
+                            <ProviderIcon :provider="action.provider" size="md" class="ring-2 ring-white" />
+                            <span class="max-w-[7rem] text-center text-[11px] font-semibold text-[#581C87]">
+                                {{ action.label }}
+                            </span>
+                        </div>
+                    </template>
                 </div>
 
                 <div v-if="selectedRecipe.previewMessage" class="mt-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Así se ve el mensaje en Slack
+                        Así se ve el mensaje en {{ providerLabels[selectedRecipe.previewProvider] ?? selectedRecipe.previewProvider }}
                     </p>
 
                     <div class="mt-1.5 flex gap-2.5 rounded-lg border border-gray-100 bg-gray-50 p-3">
-                        <ProviderIcon provider="slack" size="sm" class="mt-0.5 shrink-0" />
+                        <ProviderIcon :provider="selectedRecipe.previewProvider" size="sm" class="mt-0.5 shrink-0" />
                         <div class="min-w-0">
                             <p class="text-sm font-semibold text-gray-900">
                                 FlowHub

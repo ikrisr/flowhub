@@ -52,6 +52,17 @@ class AutomationValidator
                 ->values()
                 ->all();
 
+        /*
+         * Proveedores que el usuario realmente tiene conectados
+         * (con OAuth vigente, no revocado). Un disparador webhook
+         * o una acción no pueden usar un proveedor sin conectar.
+         */
+        $connectedProviders = $request->user()
+            ->connections()
+            ->whereNull('revoked_at')
+            ->pluck('provider')
+            ->all();
+
         return $request->validate([
 
             /*
@@ -95,6 +106,15 @@ class AutomationValidator
                 'required_if:trigger.type,webhook',
                 'nullable',
                 Rule::in($triggerProviders),
+                function ($attribute, $value, $fail) use ($request, $connectedProviders) {
+                    if ($request->input('trigger.type') !== 'webhook' || ! $value) {
+                        return;
+                    }
+
+                    if (! in_array($value, $connectedProviders, true)) {
+                        $fail('No tenés esa aplicación conectada. Conectala en la sección de Conexiones antes de usarla como disparador.');
+                    }
+                },
             ],
 
             'trigger.config' => [
@@ -193,6 +213,11 @@ class AutomationValidator
             'actions.*.provider' => [
                 'required',
                 Rule::in($availableProviders),
+                function ($attribute, $value, $fail) use ($connectedProviders) {
+                    if ($value && ! in_array($value, $connectedProviders, true)) {
+                        $fail('No tenés esa aplicación conectada. Conectala en la sección de Conexiones antes de usarla en una acción.');
+                    }
+                },
             ],
 
             'actions.*.type' => [

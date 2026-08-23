@@ -144,7 +144,7 @@ class AutomationController extends Controller
         );
 
         return redirect()
-            ->route('automations.index')
+            ->route('automations.show', $automation)
             ->with(
                 'success',
                 'Automatización creada correctamente.'

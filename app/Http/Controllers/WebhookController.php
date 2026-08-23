@@ -21,6 +21,8 @@ class WebhookController extends Controller
         ConditionEvaluator $conditionEvaluator,
         ConnectorManager $connectorManager
     ): JsonResponse {
+        $this->normalizeFormEncodedPayload($request);
+
         /*
          * Buscamos el trigger utilizando el proveedor
          * y el token único de la automatización.
@@ -156,5 +158,27 @@ class WebhookController extends Controller
             'execution_id' =>
                 $execution->id,
         ], 202);
+    }
+
+    /**
+     * GitHub (y otros proveedores como Slack) pueden mandar el webhook con
+     * "Content type: application/x-www-form-urlencoded" en vez de JSON -el
+     * payload real viaja igual, pero adentro de un campo de formulario
+     * llamado "payload" en vez de ir directo en el body-. Si no lo
+     * desempaquetamos acá, $request->input('action') y el resto de los
+     * campos del evento salen null y la automatización nunca dispara,
+     * aunque GitHub muestre la entrega como "200 OK".
+     */
+    private function normalizeFormEncodedPayload(Request $request): void
+    {
+        if ($request->isJson() || ! $request->has('payload')) {
+            return;
+        }
+
+        $decoded = json_decode($request->input('payload'), true);
+
+        if (is_array($decoded)) {
+            $request->replace($decoded);
+        }
     }
 }

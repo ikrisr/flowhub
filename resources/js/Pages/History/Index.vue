@@ -76,7 +76,16 @@ const formatJson = (value) => {
  * repetidos, en el orden en que aparecen.
  */
 const executionProviders = (execution) => {
-    const trigger = execution.automation?.trigger?.provider;
+    /*
+     * Un disparador MCP no tiene proveedor propio -para el usuario,
+     * la aplicación que inició la ejecución es Claude Desktop (u otra
+     * herramienta MCP conectada)-.
+     */
+    const trigger =
+        execution.automation?.trigger?.type === 'mcp'
+            ? 'claude'
+            : execution.automation?.trigger?.provider;
+
     const actionProviders = (execution.automation?.actions ?? []).map(
         (action) => action.provider
     );

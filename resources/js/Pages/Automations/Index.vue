@@ -78,84 +78,14 @@ const deleteAutomation = (automation) => {
                                 :key="automation.id"
                                 class="neon-hover rounded-lg border border-gray-200 p-4"
                             >
+                                <!-- Fila superior: título, estado y botones (altura fija) -->
                                 <div class="flex items-center justify-between gap-4">
-
-                                    <!-- Información -->
-                                    <div>
-                                        <h4 class="font-semibold text-gray-900">
-                                            {{ automation.name }}
-                                        </h4>
-
-                                        <p class="text-sm text-gray-500">
-                                            {{
-                                                automation.description
-                                                    || 'Sin descripción'
-                                            }}
-                                        </p>
-
-                                        <p class="mt-2 text-xs text-gray-500">
-                                            Tipo:
-
-                                            <span class="font-medium text-gray-700">
-                                                {{
-                                                    automation.trigger?.type === 'schedule'
-                                                        ? 'Programado'
-                                                        : automation.trigger?.type === 'webhook'
-                                                            ? 'Webhook'
-                                                            : automation.trigger?.type === 'mcp'
-                                                                ? 'MCP'
-                                                                : 'Sin disparador'
-                                                }}
-                                            </span>
-                                        </p>
-
-                                        <!-- Datos de trigger programado -->
-                                        <p
-                                            v-if="
-                                                automation.trigger?.type === 'schedule'
-                                                && automation.trigger?.config?.frequency
-                                            "
-                                            class="mt-1 text-xs text-gray-500"
-                                        >
-                                            Frecuencia:
-
-                                            <span class="font-medium text-gray-700">
-                                                {{
-                                                    automation.trigger.config.frequency === 'daily'
-                                                        ? 'Todos los días'
-                                                        : automation.trigger.config.frequency === 'hourly'
-                                                            ? 'Cada hora'
-                                                            : automation.trigger.config.frequency === 'weekly'
-                                                                ? 'Cada semana'
-                                                                : automation.trigger.config.frequency === 'custom'
-                                                                    ? 'Personalizado'
-                                                                    : automation.trigger.config.frequency
-                                                }}
-                                            </span>
-
-                                            <span
-                                                v-if="automation.trigger.config.time"
-                                            >
-                                                a las
-                                                {{ automation.trigger.config.time }}
-                                            </span>
-                                        </p>
-
-                                        <!-- Datos de webhook -->
-                                        <p
-                                            v-if="automation.trigger?.type === 'webhook'"
-                                            class="mt-1 text-xs text-gray-500"
-                                        >
-                                            Proveedor:
-
-                                            <span class="font-medium capitalize text-gray-700">
-                                                {{ automation.trigger.provider }}
-                                            </span>
-                                        </p>
-                                    </div>
+                                    <h4 class="min-w-0 flex-1 truncate font-semibold text-gray-900">
+                                        {{ automation.name }}
+                                    </h4>
 
                                     <!-- Estado -->
-                                    <div class="flex flex-1 justify-center">
+                                    <div class="flex shrink-0 items-center">
                                         <span
                                             class="rounded-full px-3 py-1 text-xs font-semibold"
                                             :class="
@@ -200,6 +130,76 @@ const deleteAutomation = (automation) => {
                                             Eliminar
                                         </button>
                                     </div>
+                                </div>
+
+                                <!-- Descripción y detalles: siempre abajo, ancho completo -->
+                                <div class="mt-2">
+                                    <p class="text-sm text-gray-500">
+                                        {{
+                                            automation.description
+                                                || 'Sin descripción'
+                                        }}
+                                    </p>
+
+                                    <p class="mt-2 text-xs text-gray-500">
+                                        Tipo:
+
+                                        <span class="font-medium text-gray-700">
+                                            {{
+                                                automation.trigger?.type === 'schedule'
+                                                    ? 'Programado'
+                                                    : automation.trigger?.type === 'webhook'
+                                                        ? 'Webhook'
+                                                        : automation.trigger?.type === 'mcp'
+                                                            ? 'MCP'
+                                                            : 'Sin disparador'
+                                            }}
+                                        </span>
+                                    </p>
+
+                                    <!-- Datos de trigger programado -->
+                                    <p
+                                        v-if="
+                                            automation.trigger?.type === 'schedule'
+                                            && automation.trigger?.config?.frequency
+                                        "
+                                        class="mt-1 text-xs text-gray-500"
+                                    >
+                                        Frecuencia:
+
+                                        <span class="font-medium text-gray-700">
+                                            {{
+                                                automation.trigger.config.frequency === 'daily'
+                                                    ? 'Todos los días'
+                                                    : automation.trigger.config.frequency === 'hourly'
+                                                        ? 'Cada hora'
+                                                        : automation.trigger.config.frequency === 'weekly'
+                                                            ? 'Cada semana'
+                                                            : automation.trigger.config.frequency === 'custom'
+                                                                ? 'Personalizado'
+                                                                : automation.trigger.config.frequency
+                                            }}
+                                        </span>
+
+                                        <span
+                                            v-if="automation.trigger.config.time"
+                                        >
+                                            a las
+                                            {{ automation.trigger.config.time }}
+                                        </span>
+                                    </p>
+
+                                    <!-- Datos de webhook -->
+                                    <p
+                                        v-if="automation.trigger?.type === 'webhook'"
+                                        class="mt-1 text-xs text-gray-500"
+                                    >
+                                        Proveedor:
+
+                                        <span class="font-medium capitalize text-gray-700">
+                                            {{ automation.trigger.provider }}
+                                        </span>
+                                    </p>
                                 </div>
                             </div>
                         </div>

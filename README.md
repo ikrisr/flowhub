@@ -20,7 +20,7 @@ Este proyecto fue desarrollado exclusivamente con fines académicos como parte d
 
 ### Desarrollado por
 
-- **Kristel Ramires**
+- **Kristel Ramirez**
 - **Krisley Castro**
 
 ---
@@ -57,7 +57,6 @@ Este proyecto fue desarrollado exclusivamente con fines académicos como parte d
 - Google Calendar
 - Slack
 - LinkedIn
-- Telegram
 - Claude Desktop mediante MCP
 
 ---
@@ -94,10 +93,10 @@ Este proyecto fue desarrollado exclusivamente con fines académicos como parte d
 | Discord | Envío de mensajes |
 | Gmail | Envío de correos |
 | Google Calendar | Creación de eventos |
-| Slack | Envío de mensajes y creación de canales |
+| Slack | Envío de mensajes|
 | LinkedIn | Conexión mediante OAuth |
 | Claude Desktop | Consulta y activación de automatizaciones mediante MCP |
-| Telegram | Integración en desarrollo |
+
 
 ---
 

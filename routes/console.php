@@ -19,5 +19,4 @@ Artisan::command('inspire', function () {
 |
 */
 Schedule::command('automations:run-scheduled')
-    ->everyMinute()
-    ->withoutOverlapping();
+    ->everyMinute();

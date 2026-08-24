@@ -94,17 +94,22 @@ return [
                     'verify_peer' => env('RABBITMQ_SSL_VERIFY_PEER', true),
                     'passphrase' => env('RABBITMQ_SSL_PASSPHRASE', null),
                 ],
-                'queue' => [
-                    'durable' => true,
-                    // Si un trabajo agota sus reintentos, RabbitMQ lo envía
-                    // a la cola de mensajes fallidos.
-                    'reroute_failed' => true,
-                    'failed_routing_key' => env(
-                        'RABBITMQ_DLQ_QUEUE',
-                        'automations.failed'
-                    ),
-                ],
+            'queue' => [
+                'durable' => true,
+
+                'reroute_failed' => true,
+
+                'failed_exchange' => env(
+                    'RABBITMQ_EXCHANGE',
+                    'flowhub'
+                ),
+
+                'failed_routing_key' => env(
+                    'RABBITMQ_DLQ_QUEUE',
+                    'automations.failed'
+                ),
             ],
+        ],
 
             'queue' => env('RABBITMQ_QUEUE', 'automations'),
             // trabajos que agotan sus reintentos se enrutan a esta exchange/cola (DLQ)

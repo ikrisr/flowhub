@@ -200,7 +200,7 @@ class RunScheduledAutomations extends Command
             return false;
         }
 
-        if (! $cron->isDue($now)) {
+        if (! $cron->isDue($now, config('app.timezone'))) {
             return false;
         }
 
